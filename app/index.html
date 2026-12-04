@@ -27,6 +27,7 @@
     --px:'Press Start 2P',ui-monospace,monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
   html,body{background:var(--bg)}
   body{color:var(--ink);font-family:'Inter',system-ui,sans-serif;overflow-x:hidden;min-height:100vh;padding-bottom:env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent}
   #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
@@ -176,8 +177,49 @@
   .card .supply span.hot{border-color:var(--orange);color:var(--orange)}
 
   .last .unlog{background:none;border:none;color:var(--red);font-family:var(--px);font-size:8px;padding:6px 4px;letter-spacing:1px}
-  .clk-sup{font-family:var(--px);font-size:9px;color:var(--acc-l,var(--pill));margin-top:12px;letter-spacing:1px}
-  .clk-sup.low{color:var(--red);animation:blinkc 1s steps(2,start) infinite}
+  /* tidy card: chips + one-line supply */
+  .kchips{display:flex;gap:8px;flex-wrap:wrap}
+  .kc{font-family:var(--px);font-size:8px;padding:9px 10px;background:var(--bg);border:2px solid var(--cline,var(--line));color:var(--muted);letter-spacing:.5px;line-height:1.4}
+  button.kc{color:var(--ink);border-color:var(--acc,var(--pill));box-shadow:0 3px 0 #000}
+  button.kc b{color:var(--acc-l,var(--pill));font-weight:400}
+  .kc.hot{color:var(--orange);border-color:var(--orange)}
+  .kc.dim{opacity:.7}
+  .sup2{background:var(--bg);border:2px solid var(--cline,var(--line));padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .sup2-top{display:flex;align-items:center;gap:10px}
+  .sup2-top b{font-family:var(--px);font-size:22px;font-weight:400;color:var(--acc,var(--pill));text-shadow:2px 2px 0 #000}
+  .sup2-top span{flex:1;font-family:var(--px);font-size:8px;color:var(--acc-l,var(--pill));line-height:1.5;min-width:0}
+  .sup2-top small{display:block;font-family:'Inter',system-ui,sans-serif;font-size:12px;color:var(--muted);letter-spacing:0;margin-top:2px}
+  .sup2-top button{font-family:var(--px);font-size:8px;padding:10px 10px;background:var(--panel-2);color:var(--ink);border:2px solid var(--acc,var(--pill));box-shadow:0 3px 0 #000;flex-shrink:0}
+  .sup2-bar{height:8px;background:#1a1a33}
+  .sup2-bar i{display:block;height:100%;background:var(--acc,var(--pill));box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}
+  .sup2.low{border-color:var(--red)} .sup2.low .sup2-top b,.sup2.low .sup2-top span{color:var(--red)} .sup2.low .sup2-bar i{background:var(--red)} .sup2.low .sup2-top button{background:var(--red);border-color:var(--red);color:#fff}
+  /* sheets: action menu + log a dose */
+  .sh-head{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--line)}
+  .sh-head .sh-ic{width:48px;height:48px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--cline,var(--line));flex-shrink:0}
+  .sh-head b{display:block;font-size:17px;font-weight:800}
+  .sh-head small{display:block;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.4}
+  .sh-head > span:nth-child(2){flex:1;min-width:0}
+  .sh-x{background:none;border:none;color:var(--muted);font-family:var(--px);font-size:12px;padding:8px;align-self:flex-start}
+  .act-grp{display:flex;flex-direction:column;gap:6px}
+  .act-grp > i{font-style:normal;font-family:var(--px);font-size:7px;color:var(--muted);letter-spacing:1px;margin:4px 0 2px}
+  .act{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);border:2px solid var(--line);padding:11px 12px;color:var(--ink)}
+  .act:active{transform:translateY(2px)}
+  .act-ic{width:28px;text-align:center;font-size:18px;flex-shrink:0}
+  .act b{display:block;font-family:var(--px);font-size:9px;font-weight:400;letter-spacing:.5px;line-height:1.5}
+  .act small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .act.warn b{color:var(--yellow)} .act.danger b{color:var(--red)}
+  .lg-body{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}
+  .bodysvg{width:120px;height:auto;image-rendering:pixelated;shape-rendering:crispEdges;background:var(--bg);border:2px solid var(--line);padding:6px}
+  .bodysvg .spot{cursor:pointer}
+  .lg-sites{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .lg-sites button{font-family:var(--px);font-size:7px;padding:10px 6px;background:var(--bg);border:2px solid var(--line);color:var(--muted);line-height:1.5;position:relative}
+  .lg-sites button.sel{border-color:var(--acc,var(--pill));color:var(--ink);background:#151530;box-shadow:inset 0 0 0 2px var(--acc-d,var(--pill-deep))}
+  .lg-sites button em{position:absolute;top:-7px;right:4px;font-style:normal;font-size:6px;background:var(--yellow);color:var(--bg);padding:2px 3px}
+  .lg-sites .more-sites{grid-column:1/-1;border-style:dashed}
+  .lg-when button.sel{border-color:var(--acc,var(--pill));color:var(--ink)}
+  .lg-go{display:flex;flex-direction:column;gap:10px}
+  .lg-go .btn:first-child{flex:1;font-size:11px;padding:16px 12px}
+  @media (max-width:360px){ .lg-body{grid-template-columns:90px 1fr} .bodysvg{width:90px} }
   /* supply box */
   .sup{background:var(--bg);border:3px solid var(--cline,var(--line));padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
   .sup-top{display:flex;align-items:center;gap:10px;grid-column:1/-1}
@@ -206,7 +248,23 @@
 
   /* add form */
   .step,h2.sec,.card .tag,.clock .lbl,.empty p{text-wrap:balance}
-  .addmed form{counter-reset:step}
+  .addmed form{counter-reset:fs}
+  details.fs{border:3px solid var(--line);background:var(--bg);margin-bottom:10px}
+  details.fs[open]{border-color:var(--acc,var(--pill))}
+  details.fs > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 12px;counter-increment:fs}
+  details.fs > summary::-webkit-details-marker{display:none}
+  details.fs > summary::before{content:counter(fs);font-family:var(--px);font-size:9px;color:var(--bg);background:var(--acc,var(--pill));width:22px;height:22px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 3px 0 #000}
+  details.fs > summary .fs-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  details.fs > summary b{font-family:var(--px);font-size:9px;color:var(--yellow);font-weight:400;letter-spacing:1px}
+  details.fs > summary .fs-sum{font-family:var(--px);font-size:7px;color:var(--muted);line-height:1.6;letter-spacing:.5px;overflow-wrap:anywhere}
+  details.fs > summary::after{content:"▾";font-family:var(--px);font-size:10px;color:var(--muted);flex-shrink:0}
+  details.fs[open] > summary::after{content:"▴"}
+  details.fs[open] > summary .fs-sum{display:none}
+  .fs-in{padding:4px 12px 14px;display:flex;flex-direction:column;gap:2px}
+  .fs-in .step{counter-increment:none;font-size:8px;color:var(--muted);margin:14px 0 8px}
+  .fs-in .step::before{content:"▸ "}
+  .fs-in .step:first-child{margin-top:4px}
+  .addmed form{counter-reset:fs step}
   .step{counter-increment:step}
   .step::before{content:counter(step) " · "}
   .step.sub{counter-increment:none;color:var(--muted)}
@@ -278,8 +336,9 @@
   .addmed{background:var(--panel);border:3px solid var(--line);box-shadow:6px 6px 0 #000;padding:20px;margin-bottom:40px}
   .step{font-family:var(--px);font-size:9px;color:var(--yellow);margin:20px 0 10px;letter-spacing:1px;line-height:1.6}
   .step:first-of-type{margin-top:4px}
-  .types{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
-  .type{background:var(--bg);border:3px solid var(--line);padding:10px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--px);font-size:7px;letter-spacing:.5px;color:var(--muted);line-height:1.4;text-align:center;transition:transform .08s steps(2)}
+  .types{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  @media (max-width:560px){ .types{grid-template-columns:repeat(3,1fr)} }
+  .type{background:var(--bg);border:3px solid var(--line);padding:8px 3px 7px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--px);font-size:7px;letter-spacing:.5px;color:var(--muted);line-height:1.4;text-align:center;transition:transform .08s steps(2)}
   .type:active{transform:scale(.94)}
   .type.sel{border-color:var(--pill);color:var(--ink);background:#0f2a22;box-shadow:inset 0 0 0 2px var(--pill-deep)}
   .type.sel .spr{animation:hop .45s steps(4)}
@@ -366,6 +425,7 @@
   <section class="addmed" id="addmed">
     <h2 class="sec" id="formTitle">▸ ADD A MED</h2>
     <form id="form" autocomplete="off">
+      <details class="fs" id="fsBasics" open><summary><span class="fs-t"><b>BASICS</b><span class="fs-sum" id="sum_fsBasics"></span></span></summary><div class="fs-in">
       <div class="step">WHAT TYPE?</div>
       <div class="types" id="types"></div>
 
@@ -382,6 +442,8 @@
         <div class="field"><label for="fStr">Strength <span style="font-weight:400">(optional)</span></label><input id="fStr" placeholder="e.g. 200 mg/ml" maxlength="30"></div>
       </div>
 
+      </div></details>
+      <details class="fs" id="fsSched" open><summary><span class="fs-t"><b>SCHEDULE</b><span class="fs-sum" id="sum_fsSched"></span></span></summary><div class="fs-in">
       <div class="step">WHAT TIME? WHICH DAYS?</div>
       <div class="tog" id="schedTog">
         <button type="button" data-s="days">SET DAYS + TIME</button>
@@ -403,19 +465,31 @@
         </div>
       </div>
 
-      <div id="sitesStep" style="display:none">
-        <div class="step">ROTATE INJECTION SITES <span style="color:var(--muted)">(OPTIONAL)</span></div>
-        <div class="sites" id="sites"></div>
-        <div class="hint">Tap sites in the order you rotate through them. Each reset moves to the next one.</div>
-      </div>
-
       <div class="step" id="startStep">WHERE ARE YOU NOW?</div>
       <div class="row">
         <div class="field"><label for="fStart">Timer start</label><select id="fStart"></select></div>
         <div class="field s" id="atWrap" style="display:none"><label for="fAt">Due at</label><input id="fAt" type="time"></div>
       </div>
 
-      <div class="step" id="lookStep">LOOK — ICON, COLOR + WIDGET ANIMATION</div>
+      </div></details>
+      <details class="fs" id="fsSites"><summary><span class="fs-t"><b>INJECTION SITES</b><span class="fs-sum" id="sum_fsSites"></span></span></summary><div class="fs-in">
+      <div id="sitesStep" style="display:none">
+        <div class="sites" id="sites"></div>
+        <div class="hint">Tap sites in the order you rotate through them. When you log a dose you can still pick any site — the rotation carries on from the one you used.</div>
+      </div>
+
+      </div></details>
+      <details class="fs" id="fsSupply"><summary><span class="fs-t"><b>SUPPLY</b><span class="fs-sum" id="sum_fsSupply"></span></span></summary><div class="fs-in">
+      <div class="row">
+        <div class="field s"><label for="fSupLeft">Have now</label><input id="fSupLeft" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></div>
+        <div class="field s"><label for="fSupSize">Full refill</label><input id="fSupSize" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></div>
+        <div class="field s"><label for="fLowDays">Warn at days left</label><input id="fLowDays" type="number" inputmode="numeric" min="1" value="14"></div>
+      </div>
+      <div class="hint">In the same unit as the dose (<b id="supUnit">ml</b>). Each logged dose takes its amount off, and you get a heads-up before you run out.</div>
+
+      </div></details>
+      <details class="fs" id="fsLook"><summary><span class="fs-t"><b>LOOK + WIDGET</b><span class="fs-sum" id="sum_fsLook"></span></span></summary><div class="fs-in">
+<span id="lookStep"></span>
       <div id="lookBox">
         <div class="step sub">ICON</div>
         <div class="icons" id="icons"></div>
@@ -425,10 +499,10 @@
         <div class="swatches" id="bgs"></div>
         <div class="step sub">WIDGET STYLE · 7 ANIMATIONS OR TEXT ONLY</div>
         <div class="styles" id="styles"></div>
-        <div class="wprev-cap">▼ HOME SCREEN WIDGET PREVIEW</div>
         <div class="step sub">WIDGET LAYOUT</div>
         <div class="layouts" id="layouts"></div>
         <div id="sceneBox"><div class="step sub">PICTURE · 6 PIXEL SCENES</div><div class="scenes" id="scenes"></div></div>
+        <div class="wprev-cap">▼ HOME SCREEN WIDGET PREVIEW</div>
         <div class="wprev" id="wprev">
           <canvas data-prev="1"></canvas>
           <div><div class="wn" id="wpName">Your med</div><div class="wd" id="wpDose"></div><div class="wt" id="wpTime">--:--:--</div><div class="wa" id="wpDue"></div></div>
@@ -436,17 +510,12 @@
         </div>
       </div>
 
-      <div class="step">SUPPLY <span style="color:var(--muted)">(OPTIONAL)</span></div>
-      <div class="row">
-        <div class="field s"><label for="fSupLeft">Have now</label><input id="fSupLeft" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></div>
-        <div class="field s"><label for="fSupSize">Full refill</label><input id="fSupSize" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></div>
-        <div class="field s"><label for="fLowDays">Warn at days left</label><input id="fLowDays" type="number" inputmode="numeric" min="1" value="14"></div>
-      </div>
-      <div class="hint">In the same unit as the dose (<b id="supUnit">ml</b>). Each logged dose takes its amount off, and you get a heads-up before you run out.</div>
-
-      <div class="step" id="descStep">DESCRIPTION — WHAT YOU'RE GIVING</div>
+      </div></details>
+      <details class="fs" id="fsNotes"><summary><span class="fs-t"><b>NOTES</b><span class="fs-sum" id="sum_fsNotes"></span></span></summary><div class="fs-in">
+<span id="descStep"></span>
       <textarea id="fDesc" maxlength="240" placeholder="e.g. Swab vial + site. Room-temp oil, draw slowly."></textarea>
 
+      </div></details>
       <div class="err" id="err"></div>
       <div class="actions">
         <button class="btn" type="submit" id="saveBtn">+ ADD TIMER</button>
@@ -607,7 +676,11 @@
       if (e.due) m.nextAt = e.due;
       else m.nextAt = prev ? nextAfterGiven(Object.assign({}, m, { nextAt: prev.due || 0 }), prev.t) : Date.now();
       m.periodStart = m.hist[0] ? m.hist[0].t : (m.log[0] || m.nextAt - (m.intervalMin || 480) * 60000);
-      if (!e.skip && e.site && m.sites && m.sites.includes(e.site)){
+      if (!e.skip && e.prevIdx != null && m.sites && m.sites.length){
+        m.siteIdx = e.prevIdx;
+        const before = m.hist.find(x => x.site && !x.skip);
+        m.lastSite = before ? before.site : '';
+      } else if (!e.skip && e.site && m.sites && m.sites.includes(e.site)){
         m.siteIdx = m.sites.indexOf(e.site);
         const before = m.hist.find(x => x.site && !x.skip);
         m.lastSite = before ? before.site : '';
@@ -714,7 +787,6 @@
           <div class="t" data-f="t"></div>
           <div class="at" data-f="at"></div>
           <div class="segs" data-f="segs">${segs}</div>
-          ${supplyOf(m) ? `<div class="clk-sup${supplyOf(m).low ? ' low' : ''}">💧 ${supplyOf(m).doses} DOSE${supplyOf(m).doses === 1 ? '' : 'S'} LEFT · ${fmtAmt(supplyOf(m).left)} ${esc(m.unit.toUpperCase())}</div>` : ''}
         </div>`;
     return `
       <article class="card${hero ? ' hero' : ''}${hero && styleOf(m) === 'text' ? ' textonly' : ''}${enter}" data-id="${m.id}" style="--i:${i};--sd:${(i * 0.9) % 4}s;${accVars(accOf(m), bgOf(m))}">
@@ -726,21 +798,11 @@
             <div class="dose">${doseLine(m)} · ${esc(fmtSched(m))}</div>
           </div>
           ${hero ? '<span class="badge">MAIN</span>' : ''}
-          <button class="more" data-act="menu" aria-label="More options">⋮</button>
-          <div class="menu">
-            <button data-act="edit">✎ EDIT</button>
-            <button data-act="look">🎨 STYLE + COLOR</button>
-            <button data-act="pin">${m.pinned ? '☆ UNPIN' : '★ PIN AS MAIN'}</button>
-            <button data-act="skip">⤼ SKIP THIS DOSE</button>
-            <button data-act="unlog">↶ REMOVE LAST DOSE</button>
-            <button data-act="refill">💧 REFILL / SET SUPPLY</button>
-            <button data-act="dup">⧉ DUPLICATE</button>
-            <button class="danger" data-act="del">✕ DELETE</button>
-          </div>
+          <button class="more" data-act="menu" aria-label="Menu">⋮</button>
         </div>
         ${m.desc ? `<div class="desc">${esc(m.desc)}</div>` : ''}
         ${hero ? `<div class="hero-body">${styleOf(m) === 'text' ? '' : '<div class="ring"><canvas class="stylecv"></canvas></div>'}${clock}</div>` : clock}
-        ${site ? `<div class="site"><span class="k">NEXT SITE ▸</span><b>${esc(site)}</b>${m.lastSite ? `<small>last: ${esc(m.lastSite)}</small>` : ''}</div>` : ''}
+        ${kchips(m, site)}
         <button class="reset" data-act="reset">↺ GAVE IT · RESET</button>
         ${hero && NATIVE ? '<button class="widgetbtn" data-act="widget">＋ ADD THIS MED TO HOME SCREEN</button>' : ''}
         ${hero && NATIVE && meds.length > 1 ? '<button class="widgetbtn" data-act="listwidget">＋ ADD ALL-MEDS WIDGET</button>' : ''}
@@ -749,19 +811,25 @@
       </article>`;
   }
 
-  // supply box on every timer: big doses-left counter, gauge, days left, NEW SCRIPT button
+  // small chips under the timer: next site (tap to log + choose), streak, last site
+  function kchips(m, site){
+    const st = streakOf(m), bits = [];
+    if (site) bits.push(`<button class="kc" data-act="log">📍 NEXT: <b>${esc(site.toUpperCase())}</b></button>`);
+    else if (m.type === 'injection') bits.push(`<button class="kc" data-act="log">📍 PICK A SITE WHEN YOU LOG</button>`);
+    if (st > 0) bits.push(`<span class="kc hot">🔥 ${st} STREAK</span>`);
+    if (m.lastSite) bits.push(`<span class="kc dim">LAST: ${esc(m.lastSite.toUpperCase())}</span>`);
+    return bits.length ? `<div class="kchips">${bits.join('')}</div>` : '';
+  }
+  // one tidy supply row: doses left, gauge, days, ＋ SCRIPT
   function supplyLine(m){
-    const sp = supplyOf(m), st = streakOf(m);
-    const streak = st > 0 ? `<div class="supply"><span class="hot">🔥 ${st} ON-TIME STREAK</span></div>` : '';
-    if (!sp) return `<button class="sup-empty" data-act="refill">💧 TRACK SUPPLY — HOW MANY DOSES DO I HAVE LEFT?</button>${streak}`;
-    const pct = sp.size > 0 ? Math.max(0, Math.min(1, sp.left / sp.size)) : 0, n = 20, filled = Math.round(pct * n);
-    const runOut = Date.now() + sp.days * 86400000;
-    return `<div class="sup${sp.low ? ' low' : ''}">
-        <div class="sup-top"><span class="sup-k">${sp.low ? '⚠ REFILL SOON' : '💧 SUPPLY'}</span><b class="sup-n">${sp.doses}</b><span class="sup-u">DOSE${sp.doses === 1 ? '' : 'S'}<br>LEFT</span></div>
-        <div class="sup-bar">${Array.from({length: n}, (_, i) => `<i class="${i < filled ? 'f' : ''}"></i>`).join('')}</div>
-        <div class="sup-sub">${fmtAmt(sp.left)} of ${fmtAmt(sp.size)} ${esc(m.unit)} · ~${Math.round(sp.days)} days · runs out ${esc(new Date(runOut).toLocaleDateString([], { month: 'short', day: 'numeric' }))}</div>
-        <button class="sup-btn" data-act="refill">＋ NEW SCRIPT / REFILL</button>
-      </div>${streak}`;
+    const sp = supplyOf(m);
+    if (!sp) return `<button class="sup-empty" data-act="refill">💧 TRACK SUPPLY · DOSES LEFT + REFILL WARNING</button>`;
+    const pct = sp.size > 0 ? Math.max(0, Math.min(100, sp.left / sp.size * 100)) : 0;
+    const runOut = new Date(Date.now() + sp.days * 86400000).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return `<div class="sup2${sp.low ? ' low' : ''}">
+        <div class="sup2-top"><b>${sp.doses}</b><span>${sp.low ? '⚠ ' : ''}DOSE${sp.doses === 1 ? '' : 'S'} LEFT<small>${fmtAmt(sp.left)} ${esc(m.unit)} · ~${Math.round(sp.days)} days · runs out ${esc(runOut)}</small></span><button data-act="refill">＋ SCRIPT</button></div>
+        <div class="sup2-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      </div>`;
   }
   // "new prescription" sheet: add what you picked up to what's left (or set the exact amount)
   function openRefill(m){
@@ -961,40 +1029,52 @@
   };
   const snap = () => JSON.parse(JSON.stringify(meds));
 
-  function giveDose(m, btn){
+  // opts: { t: when it was taken (default now), site: where (default the suggested next site), note }
+  function giveDose(m, btn, opts){
+    opts = opts || {};
     undoSnap = snap();
-    const now = Date.now();
-    m.log = [now, ...(m.log || [])].slice(0, 60);
-    histPush(m, { t: now, due: m.nextAt, ...(m.sites && m.sites.length ? { site: nextSite(m) } : {}) });
+    const now = Date.now(), t = Math.min(now, opts.t || now);
+    const rot = m.sites && m.sites.length ? m.sites : null;
+    const chosen = opts.site || (rot ? nextSite(m) : '');
+    const prevIdx = m.siteIdx || 0;
+    m.log = [t, ...(m.log || [])].sort((a, b) => b - a).slice(0, 60);
+    histPush(m, Object.assign({ t, due: m.nextAt }, chosen ? { site: chosen } : {}, rot ? { prevIdx } : {}, opts.note ? { note: opts.note } : {}));
+    m.hist.sort((a, b) => b.t - a.t);
     const wasLow = supplyOf(m) && supplyOf(m).low;
     if (m.supply && m.supply.left != null) m.supply.left = Math.max(0, round3(m.supply.left - m.amount));
-    if (m.sites && m.sites.length){ m.lastSite = nextSite(m); m.siteIdx = ((m.siteIdx || 0) + 1) % m.sites.length; }
-    m.nextAt = nextAfterGiven(m, now);
-    m.periodStart = now;
+    if (rot){
+      if (rot.includes(chosen)){ m.lastSite = chosen; m.siteIdx = (rot.indexOf(chosen) + 1) % rot.length; }   // rotation continues from the site you used
+      else if (chosen) m.lastSite = chosen;                                                                 // off-rotation site: rotation stays put
+    }
+    m.nextAt = nextAfterGiven(m, t);
+    m.periodStart = t;
     m.snoozeAt = null;
     m.u = now;
     save();
     hooks.forEach(f => { try { f('given', m); } catch(e) {} });
     const sp = supplyOf(m);
     if (sp && sp.low && !wasLow) setTimeout(() => toast(`⚠ ${m.name}: only ${sp.doses} dose${sp.doses === 1 ? '' : 's'} left (~${Math.round(sp.days)} days). Time to refill.`), 2600);
-    const r = btn.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top + r.height / 2, ['#34d399','#facc15','#a78bfa','#f4f1ff','#047857'], 70);
-    floater(r.left + r.width / 2, r.top - 8, '+1 DOSE LOGGED');
+    const r = (btn || document.body).getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + Math.min(r.height / 2, innerHeight / 2), ['#34d399','#facc15','#a78bfa','#f4f1ff','#047857'], 70);
+    floater(r.left + r.width / 2, Math.max(40, r.top - 8), '+1 DOSE LOGGED');
     if (NATIVE){ try { NATIVE.haptic(); } catch(e) {} } else if (navigator.vibrate) navigator.vibrate(30);
     plays.set(m.id, Date.now());
     render(); beepGive();
     const card = document.querySelector(`.card[data-id="${m.id}"]`);
     if (card && !RM){ card.classList.add('just'); setTimeout(() => card.classList.remove('just'), 900); }
-    toast(`${m.name} given. Next ${fmtWhen(m.nextAt)}${nextSite(m) ? ' · ' + nextSite(m) : ''}.`, true);
+    toast(`${m.name} logged${chosen ? ' · ' + chosen : ''}. Next ${fmtWhen(m.nextAt)}.`, true);
   }
 
   $('grid').addEventListener('click', e => {
     const btn = e.target.closest('[data-act]'); if (!btn) return;
-    const card = btn.closest('.card'); const m = meds.find(x => x.id === card.dataset.id); if (!m) return;
-    const act = btn.dataset.act;
-    if (act !== 'menu') document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open'));
-    if (act === 'menu'){ e.stopPropagation(); const mn = card.querySelector('.menu'); const was = mn.classList.contains('open'); document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); if (!was) mn.classList.add('open'); return; }
-    if (act === 'reset') giveDose(m, btn);
+    const card = btn.closest('.card'); const m = card && meds.find(x => x.id === card.dataset.id); if (!m) return;
+    runAct(btn.dataset.act, m, btn);
+  });
+  const wantsLogSheet = m => m.type === 'injection' || (m.sites && m.sites.length);
+  function runAct(act, m, btn){
+    if (act === 'menu') return openActions(m);
+    if (act === 'reset') return wantsLogSheet(m) ? openLog(m) : giveDose(m, btn);
+    if (act === 'log') return openLog(m);
     if (act === 'edit') startEdit(m);
     if (act === 'unlog'){
       const last = (m.hist || [])[0] ? m.hist[0].t : (m.log || [])[0];
@@ -1012,13 +1092,124 @@
     }
     if (act === 'refill') openRefill(m);
     if (act === 'look') startEdit(m, true);
+    if (act === 'history'){ if (window.BMX) window.BMX.showMed(m.id); }
     if (act === 'listwidget'){ let ok = false; try { ok = NATIVE.pinListWidget(); } catch(e) {} if (!ok) toast('Long-press your home screen → Widgets → bitmeds · all meds.'); }
     if (act === 'widget'){ let ok = false; try { ok = NATIVE.pinWidget(m.id); } catch(e) {} if (!ok) toast('Long-press your home screen → Widgets → bitmeds.'); }
-    if (act === 'pin'){ const was = m.pinned; meds.forEach(x => x.pinned = false); m.pinned = !was; save(); firstPaint = true; render(); toast(m.pinned ? `${m.name} is your main timer.` : 'Unpinned.'); }
-    if (act === 'dup'){ undoSnap = snap(); const c = { ...JSON.parse(JSON.stringify(m)), id: uid(), name: m.name + ' (copy)', log: [], pinned: false }; meds.push(c); fresh.add(c.id); save(); render(); toast('Duplicated.', true); }
-    if (act === 'del'){ undoSnap = snap(); extra.deleted[m.id] = Date.now(); saveExtra(); meds = meds.filter(x => x.id !== m.id); save(); render(); toast(`${m.name} deleted.`, true); if (editing === m.id) stopEdit(); }
-  });
-  document.addEventListener('click', e => { if (!e.target.closest('.menu,[data-act=menu]')) document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); });
+    if (act === 'pin'){ const was = m.pinned; meds.forEach(x => x.pinned = false); m.pinned = !was; m.u = Date.now(); save(); firstPaint = true; render(); toast(m.pinned ? `${m.name} is your main timer.` : 'Unpinned.'); }
+    if (act === 'dup'){ undoSnap = snap(); const c = { ...JSON.parse(JSON.stringify(m)), id: uid(), name: m.name + ' (copy)', log: [], hist: [], pinned: false, u: Date.now() }; meds.push(c); fresh.add(c.id); save(); render(); toast('Duplicated.', true); }
+    if (act === 'del'){
+      if (!confirm(`Delete ${m.name} and its history? (You can undo right after.)`)) return;
+      undoSnap = snap(); extra.deleted[m.id] = Date.now(); saveExtra(); meds = meds.filter(x => x.id !== m.id); save(); render(); toast(`${m.name} deleted.`, true); if (editing === m.id) stopEdit();
+    }
+  }
+
+  // ---------- sheets: action menu, log a dose (when + where), site picker ----------
+  function openSheet(html, cls){
+    const sh = $('sheet');
+    sh.innerHTML = `<div class="sheet-card ${cls || ''}" role="dialog" aria-modal="true">${html}</div>`;
+    sh.hidden = false;
+    sh.onclick = e => { if (e.target === sh) closeSheet(); };
+    return sh.firstElementChild;
+  }
+  function closeSheet(){ const sh = $('sheet'); sh.hidden = true; sh.innerHTML = ''; }
+  const sheetHead = m => `<div class="sh-head" style="${accVars(accOf(m), bgOf(m))}"><span class="sh-ic">${sprite(iconOf(m), 40, accOf(m))}</span><span><b>${esc(m.name)}</b><small>${doseLine(m, true)} · ${esc(fmtSched(m))}${m.forWho ? ' · ' + esc(m.forWho) : ''}</small></span><button class="sh-x" data-close aria-label="Close">✕</button></div>`;
+
+  function openActions(m){
+    const sp = supplyOf(m), last = (m.log || [])[0];
+    const row = (act, ic, label, sub, cls) => `<button class="act ${cls || ''}" data-a="${act}"><span class="act-ic">${ic}</span><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+    const el = openSheet(`${sheetHead(m)}
+      <div class="act-grp"><i>DOSE</i>
+        ${row('log', '💉', 'LOG A DOSE…', 'Pick when' + (wantsLogSheet(m) ? ' + which site' : '') + ' · ' + (m.nextAt <= Date.now() ? 'due now' : 'next ' + esc(fmtWhen(m.nextAt))))}
+        ${row('skip', '⤼', 'SKIP THIS DOSE', 'Logged as skipped, timer moves on')}
+        ${last ? row('unlog', '↶', 'REMOVE LAST DOSE', 'Logged ' + esc(fmtWhen(last)) + ' — puts everything back', 'warn') : ''}
+        ${row('history', '📅', 'HISTORY + SITES', 'Calendar, streak, change a dose\'s site')}
+      </div>
+      <div class="act-grp"><i>SUPPLY</i>
+        ${row('refill', '💧', sp ? 'NEW SCRIPT / REFILL' : 'TRACK SUPPLY', sp ? `${sp.doses} doses left · ~${Math.round(sp.days)} days` : 'Count doses left, get a refill warning')}
+      </div>
+      <div class="act-grp"><i>LOOK</i>
+        ${row('look', '🎨', 'STYLE, COLOR + WIDGET', 'Icon, colours, animation, layout, scene')}
+        ${NATIVE ? row('widget', '📱', 'ADD TO HOME SCREEN', 'Widget for this med') : ''}
+      </div>
+      <div class="act-grp"><i>MANAGE</i>
+        ${row('edit', '✎', 'EDIT DETAILS + SCHEDULE', 'Name, amount, days + time, sites, notes')}
+        ${row('pin', m.pinned ? '☆' : '★', m.pinned ? 'UNPIN' : 'PIN AS MAIN', 'Big card at the top')}
+        ${row('dup', '⧉', 'DUPLICATE', '')}
+        ${row('del', '✕', 'DELETE', '', 'danger')}
+      </div>`, 'acts');
+    el.querySelector('[data-close]').onclick = closeSheet;
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; closeSheet(); runAct(a, m, document.querySelector(`.card[data-id="${m.id}"] .reset`)); });
+  }
+
+  // pixel body with tappable injection sites (front view; "left" = your left)
+  const SPOTS = { 'Left delt': [16.4, 7.6], 'Right delt': [3.6, 7.6], 'Left belly': [11.4, 13], 'Right belly': [8.6, 13], 'Left glute': [12.2, 19.8], 'Right glute': [7.8, 19.8], 'Left thigh': [12.4, 25.4], 'Right thigh': [7.6, 25.4] };
+  const BODY = ['......oooo......', '.....oWWWWo.....', '.....oWWWWo.....', '......oWWo......', '...oooWWWWooo...', '..oWWWWWWWWWWo..',
+    '..oWWWWWWWWWWo..', '..oWWWWWWWWWWo..', '..oWoWWWWWWoWo..', '..oWoWWWWWWoWo..', '..oWoWWWWWWoWo..', '..oWoWWWWWWoWo..',
+    '..ooo.oWWWWo.ooo', '......oWWWWo....', '.....oWWWWWWo...', '.....oWWWWWWo...', '.....oWWooWWo...', '.....oWWo.oWWo..',
+    '.....oWWo.oWWo..', '.....oWWo.oWWo..', '.....oWWo.oWWo..', '.....oooo.oooo..'];
+  function bodySvg(sel, next, avail){
+    let r = '';
+    BODY.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') r += `<rect x="${x * 1.25}" y="${y * 1.4}" width="1.3" height="1.45" fill="${ch === 'o' ? '#4b4b7a' : '#2a2a4a'}"/>`; }));
+    Object.entries(SPOTS).forEach(([name, p]) => {
+      if (avail && !avail.includes(name)) return;
+      const col = name === sel ? 'var(--acc,#34d399)' : name === next ? '#facc15' : '#6b6b9a';
+      r += `<g class="spot${name === sel ? ' on' : ''}" data-site="${name}"><rect x="${p[0] - 2.4}" y="${p[1] - 2.4}" width="4.8" height="4.8" fill="transparent"/><rect x="${p[0] - 1.4}" y="${p[1] - 1.4}" width="2.8" height="2.8" fill="#000"/><rect x="${p[0] - 1.2}" y="${p[1] - 1.2}" width="2.4" height="2.4" fill="${col}"/></g>`;
+    });
+    return `<svg class="bodysvg" viewBox="0 0 21 31" aria-label="Injection sites">${r}</svg>`;
+  }
+  function sitePicker(el, m, sel, onPick){
+    const rot = m.sites && m.sites.length ? m.sites : null, next = rot ? nextSite(m) : '';
+    let all = !rot;
+    const paint = () => {
+      const list = all ? SITES : rot;
+      el.innerHTML = `<div class="lg-body">${bodySvg(sel, next, all ? null : rot)}<div class="lg-sites">${list.map(n => `<button type="button" data-site="${esc(n)}" class="${n === sel ? 'sel' : ''}">${n === next ? '<em>NEXT</em>' : ''}${esc(n.toUpperCase())}</button>`).join('')}
+        ${rot ? `<button type="button" class="more-sites" data-more>${all ? '− ONLY MY ROTATION' : '＋ OTHER SITES'}</button>` : ''}</div></div>`;
+      el.querySelectorAll('[data-site]').forEach(b => b.onclick = () => { sel = b.dataset.site; onPick(sel); paint(); });
+      const mb = el.querySelector('[data-more]'); if (mb) mb.onclick = () => { all = !all; paint(); };
+    };
+    paint();
+  }
+
+  function openLog(m){
+    const rot = m.sites && m.sites.length ? m.sites : null, inj = m.type === 'injection' || rot;
+    let when = 0, site = rot ? nextSite(m) : '';
+    const el = openSheet(`${sheetHead(m)}
+      <h3>💉 LOG A DOSE</h3>
+      <div class="step sub">WHEN DID YOU TAKE IT?</div>
+      <div class="presets lg-when" id="lgWhen"><button type="button" data-w="0" class="sel">NOW</button><button type="button" data-w="15">15 MIN AGO</button><button type="button" data-w="60">1 HOUR AGO</button><button type="button" data-w="x">EARLIER…</button></div>
+      <div class="field" id="lgAtBox" hidden><label for="lgAt">Taken at</label><input id="lgAt" type="datetime-local"></div>
+      ${inj ? `<div class="step sub">WHERE? <span style="color:var(--muted)">TAP THE BODY OR A SITE</span></div><div id="lgSites"></div>` : ''}
+      <div class="field"><label for="lgNote">Note <span style="font-weight:400">(optional)</span></label><input id="lgNote" maxlength="80" placeholder="e.g. slight bruise, new vial"></div>
+      <div class="lg-go"><button class="btn" id="lgGo">✓ LOG IT</button><button class="btn ghost" id="lgCancel">CANCEL</button></div>`, 'logsh');
+    const $q = id => el.querySelector('#' + id);
+    const label = () => { $q('lgGo').textContent = '✓ LOG IT' + (site ? ' · ' + site.replace(/^Left /, 'L ').replace(/^Right /, 'R ').toUpperCase() : ''); };
+    if (inj) sitePicker($q('lgSites'), m, site, v => { site = v; label(); });
+    label();
+    $q('lgWhen').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $q('lgWhen').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+      if (b.dataset.w === 'x'){ $q('lgAtBox').hidden = false; const d = new Date(Date.now() - 2 * 3600000); $q('lgAt').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); when = 'x'; }
+      else { $q('lgAtBox').hidden = true; when = +b.dataset.w; }
+    };
+    el.querySelector('[data-close]').onclick = closeSheet;
+    $q('lgCancel').onclick = closeSheet;
+    $q('lgGo').onclick = () => {
+      let t = Date.now() - (when === 'x' ? 0 : when * 60000);
+      if (when === 'x'){ t = new Date($q('lgAt').value).getTime(); if (!(t > 0)) return toast('Pick when you took it.'); if (t > Date.now()) return toast('That time is in the future.'); }
+      closeSheet();
+      giveDose(m, document.querySelector(`.card[data-id="${m.id}"] .reset`), { t, site, note: ($q('lgNote').value || '').trim() });
+    };
+  }
+  // change the site of a dose already logged (History tab)
+  function pickSite(m, entry, done){
+    let site = entry.site || '';
+    const el = openSheet(`${sheetHead(m)}<h3>📍 WHERE WAS THIS DOSE?</h3><p class="note">${esc(new Date(entry.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</p><div id="psSites"></div>
+      <div class="lg-go"><button class="btn" id="psGo">✓ SAVE</button><button class="btn ghost" id="psCancel">CANCEL</button></div>`, 'logsh');
+    sitePicker(el.querySelector('#psSites'), Object.assign({}, m, { sites: [] }), site, v => { site = v; });
+    el.querySelector('[data-close]').onclick = closeSheet;
+    el.querySelector('#psCancel').onclick = closeSheet;
+    el.querySelector('#psGo').onclick = () => { entry.site = site; m.u = Date.now(); save(); closeSheet(); done && done(); toast('Site updated.'); };
+  }
 
   // ---------- form ----------
   let selType = 'injection', editing = null, sched = 'days', selDays = [1,4], selSites = [];
@@ -1085,12 +1276,12 @@
     $('wpDue').textContent = 'due ' + fmtWhen(next);
     document.querySelectorAll('.txtprev').forEach(el => { el.querySelector('.tp-n').textContent = $('wpName').textContent; el.querySelector('.tp-t').textContent = fmtLeft(next - now); });
     // long countdowns ("3D 02:15:42") shrink to fit their box instead of spilling out
-    document.querySelectorAll('#wpTime, .txtprev .tp-t').forEach(fitText);
+    document.querySelectorAll('#wpTime, #wpName, .txtprev .tp-t').forEach(fitText);
   }
   function paintTypes(){
-    $('types').innerHTML = TYPES.map(t => `<button type="button" class="type${t.k === selType ? ' sel' : ''}" data-k="${t.k}">${sprSpan(PA.TYPE_ICON[t.k], 44, selColor)}${t.label}</button>`).join('');
+    $('types').innerHTML = TYPES.map(t => `<button type="button" class="type${t.k === selType ? ' sel' : ''}" data-k="${t.k}">${sprSpan(PA.TYPE_ICON[t.k], 32, selColor)}${t.label}</button>`).join('');
     const inj = selType === 'injection';
-    $('sitesStep').style.display = inj ? '' : 'none';
+    $('sitesStep').style.display = inj ? '' : 'none'; $('fsSites').hidden = !inj;
   }
   document.addEventListener('change', e => { if (e.target.id === 'fUnit') $('supUnit').textContent = e.target.value; });
   function paintUnits(keep){
@@ -1153,6 +1344,23 @@
     if ($('fStart').value === 'at' && !$('fAt').value){ const d = new Date(Date.now() + 3600000); $('fAt').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
   });
 
+  // one-line summary on each collapsed section header
+  function paintSummaries(){
+    const set = (id, t) => { const el = $('sum_' + id); if (el) el.textContent = t; };
+    const amt = parseFloat($('fAmt').value) || 0;
+    set('fsBasics', `${typeOf(selType).label} · ${$('fName').value.trim() || 'NO NAME YET'} · ${fmtAmt(amt)} ${$('fUnit').value}`.toUpperCase());
+    const mins = (parseInt($('fH').value, 10) || 0) * 60 + (parseInt($('fM').value, 10) || 0);
+    set('fsSched', (sched === 'days' ? fmtSched({ sched: 'days', days: selDays, time: $('fTime').value || '20:00' }) : fmtSched({ sched: 'interval', intervalMin: mins || 480 })).toUpperCase());
+    set('fsSites', selSites.length ? `${selSites.length} IN ROTATION · ${selSites.map(x => x.replace(/^Left /, 'L ').replace(/^Right /, 'R ')).join(' → ')}`.toUpperCase() : 'PICK WHEN YOU LOG');
+    set('fsSupply', $('fSupLeft').value !== '' ? `${$('fSupLeft').value} ${$('fUnit').value} · WARN AT ${$('fLowDays').value || 14} DAYS`.toUpperCase() : 'NOT TRACKED');
+    const st = (LOOKS.find(x => x[0] === selStyle) || ['', 'RING'])[1], ly = (LAYOUTS.find(x => x[0] === selLayout) || ['', 'CLASSIC'])[1];
+    set('fsLook', `${st} · ${ly}`);
+    set('fsNotes', ($('fDesc').value.trim() || 'NONE').slice(0, 40).toUpperCase());
+  }
+  $('form').addEventListener('input', () => paintSummaries());
+  $('form').addEventListener('click', () => setTimeout(paintSummaries, 0));
+  const openOnly = ids => document.querySelectorAll('#form details.fs').forEach(d => { d.open = ids.includes(d.id); });
+
   function resetForm(){
     $('form').reset(); selType = 'injection'; sched = 'days'; selDays = [1,4]; selSites = [];
     selIcon = null; selColor = PA.COLORS[0]; selBg = PA.BGS[0]; selStyle = 'ring'; selLayout = 'classic'; selScene = 'night';
@@ -1160,6 +1368,7 @@
     $('fAmt').value = 1; $('fH').value = 8; $('fM').value = 0; $('fTime').value = '20:00'; $('atWrap').style.display = 'none';
     $('err').textContent = ''; paintPresets(); paintSched();
     $('fSupLeft').value = ''; $('fSupSize').value = ''; $('fLowDays').value = 14;
+    openOnly(['fsBasics', 'fsSched']); paintSummaries();
   }
   function startEdit(m, look){
     editing = m.id; selType = m.type; sched = m.sched || 'interval';
@@ -1173,7 +1382,8 @@
     $('fSupLeft').value = m.supply && m.supply.left != null ? m.supply.left : ''; $('fSupSize').value = m.supply && m.supply.size || ''; $('fLowDays').value = m.supply && m.supply.lowDays || 14;
     paintSched(); $('fStart').value = 'keep'; $('atWrap').style.display = 'none';
     $('formTitle').textContent = '▸ EDIT MED'; $('saveBtn').textContent = '✓ SAVE CHANGES'; $('cancelBtn').style.display = '';
-    (look ? $('lookStep') : $('addmed')).scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block:'start' });
+    openOnly(look ? ['fsLook'] : []); paintSummaries();
+    (look ? $('fsLook') : $('addmed')).scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block:'start' });
   }
   function stopEdit(){
     editing = null;
@@ -1260,7 +1470,7 @@
     get extra(){ return extra; }, set extra(v){ extra = v; },
     save, saveExtra, render: () => { firstPaint = true; render(); }, toast, esc, uid, fmtWhen, fmtLeft, fmtAmt, fmtSched, doseLine,
     nextSlotAfter, nextAfterGiven, GRACE, supplyOf, streakOf, iconOf, accOf, bgOf, styleOf, sprite, PA, NATIVE, RM,
-    onChange: f => hooks.push(f), burst, beepGive, typeOf, removeDose
+    onChange: f => hooks.push(f), burst, beepGive, typeOf, removeDose, pickSite, openLog, bodySvg
   };
   window.bitmedsEdit = id => { const m = meds.find(x => x.id === id); if (m) startEdit(m); };
   $('logoMark').innerHTML = sprite('syringe', 26);

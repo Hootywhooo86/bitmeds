@@ -128,7 +128,7 @@
     }
     const recent = ents.slice(0, 30).map(e => {
       const label = e.kind === 'skip' ? 'SKIPPED' : e.kind === 'late' ? 'LATE ' + Math.round((e.t - e.due) / 3600000) + 'H' : 'ON TIME';
-      return `<div class="${e.kind}"><span>${fmtDate(e.t)} · ${fmtTime(e.t)}${e.site ? ` <small>· ${esc(e.site)}</small>` : ''}</span><b>${label}</b><button data-undose="${e.t}" aria-label="Remove this dose">✕</button></div>`;
+      return `<div class="${e.kind}"><span>${fmtDate(e.t)} · ${fmtTime(e.t)}${e.site ? ` <small>· ${esc(e.site)}</small>` : ''}${e.note ? ` <small>· “${esc(e.note)}”</small>` : ''}</span><b>${label}</b>${e.kind !== 'skip' && (m.type === 'injection' || (m.sites || []).length) ? `<button data-site-t="${e.t}" aria-label="Change site">📍</button>` : ''}<button data-undose="${e.t}" aria-label="Remove this dose">✕</button></div>`;
     }).join('') + missed.slice(-5).reverse().map(t => `<div class="miss"><span>${fmtDate(t)} · ${fmtTime(t)}</span><b>MISSED</b></div>`).join('');
     el.innerHTML = `
       <div class="xsec"><h3>▸ HISTORY</h3>
@@ -147,6 +147,11 @@
       ${(m.refills || []).length ? `<div class="xsec"><h3>▸ PRESCRIPTIONS PICKED UP</h3><div class="rows">${m.refills.map(r => `<div class="ok"><span>${fmtDate(r.t)}</span><b>${r.mode === 'add' ? '+' : '= '}${BM.fmtAmt(r.amt)} ${esc((m.unit || '').toUpperCase())}</b></div>`).join('')}</div></div>` : ''}
       <div class="xsec"><h3>▸ RECENT DOSES</h3><div class="rows">${recent || '<p class="note">Nothing logged yet — tap GAVE IT when you take a dose.</p>'}</div>
         <p class="note">Export your history for your doctor from the MORE tab.</p></div>`;
+    el.querySelectorAll('[data-site-t]').forEach(b => b.onclick = () => {
+      const t = +b.dataset.siteT, entry = (m.hist || []).find(x => x.t === t);
+      if (!entry) { m.hist = m.hist || []; m.hist.push({ t }); m.hist.sort((a, c) => c.t - a.t); }
+      BM.pickSite(m, (m.hist || []).find(x => x.t === t), paintHistory);
+    });
     el.querySelectorAll('[data-undose]').forEach(b => b.onclick = () => {
       const t = +b.dataset.undose;
       if (!confirm(`Remove the ${m.name} dose from ${fmtDate(t)} ${fmtTime(t)}?`)) return;
@@ -334,5 +339,5 @@
     BM.save(); BM.saveExtra(); BM.toast('Backup restored.'); show('timers');
   }
   window.bitmedsImport = restore;   // Android file picker hands the file text here
-  window.BMX = { show, entries };
+  window.BMX = { show, entries, showMed: id => { hMed = id; show('history'); } };
 })();

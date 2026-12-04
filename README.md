@@ -41,6 +41,8 @@ A working, local-first dose timer app at `/app/` (https://hootywhooo86.github.io
 
 ## Everything else in the app (tabs)
 
+- **Logging a dose** (injections): GAVE IT opens a log sheet — *when* (now / 15 min ago / 1 hour ago / pick a time), *where* (tap a spot on the pixel body or a site; the suggested next site is marked, "＋ other sites" shows all 8), and an optional note. The rotation carries on from the site you actually used. Pills etc. still log in one tap. A dose's site can be changed later from History (📍).
+- **Menus**: ⋮ on a card opens one tidy action sheet grouped DOSE / SUPPLY / LOOK / MANAGE. The add/edit form is 6 collapsible sections (Basics, Schedule, Injection sites, Supply, Look + widget, Notes), each showing a one-line summary.
 - **TIMERS** — the dose timers. Family profile filter (EVERYONE / each person). Each card shows supply left (`💧 6.5 ml LEFT · 13 DOSES · ~45D`, red when low) and the on-time streak (`🔥 12`). Menu: GAVE IT, **skip this dose** (logged, timer moves on, no supply used), **refill / set supply**, edit, style + colour, pin, duplicate, delete.
 - **Supply on every timer** — a big `13 DOSES LEFT` counter with a gauge, ml left, days left and run-out date on the card (and in the timer box), plus a **＋ NEW SCRIPT / REFILL** button: "add to what I have" when you pick up a prescription, or "set exact". Pick-ups are listed in History.
 - **Supply tracker** — set "have now / full refill / warn at N days left" on a med; every logged dose subtracts its amount; you get a refill warning (in-app + Android notification) when you're down to the warn threshold.

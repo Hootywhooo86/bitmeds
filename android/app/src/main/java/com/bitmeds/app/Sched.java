@@ -50,7 +50,10 @@ final class Sched {
             // history entry (when given vs when it was due, which site) — newest first, kept to 300
             JSONObject e = new JSONObject().put("t", now).put("due", m.optLong("nextAt"));
             JSONArray sites = m.optJSONArray("sites");
-            if (sites != null && sites.length() > 0) e.put("site", sites.optString(Math.floorMod(m.optInt("siteIdx", 0), sites.length())));
+            if (sites != null && sites.length() > 0) {
+                e.put("site", sites.optString(Math.floorMod(m.optInt("siteIdx", 0), sites.length())));
+                e.put("prevIdx", m.optInt("siteIdx", 0));   // lets "remove dose" put the rotation back exactly
+            }
             JSONArray oh = m.optJSONArray("hist"), hist = new JSONArray().put(e);
             if (oh != null) for (int i = 0; i < oh.length() && hist.length() < 300; i++) hist.put(oh.opt(i));
             m.put("hist", hist);
@@ -116,7 +119,12 @@ final class Sched {
                 m.put("periodStart", ps);
                 JSONArray sites = m.optJSONArray("sites");
                 String site = e.optString("site", "");
-                if (!skip && !site.isEmpty() && sites != null) {
+                if (!skip && sites != null && sites.length() > 0 && e.has("prevIdx")) {
+                    m.put("siteIdx", e.optInt("prevIdx"));
+                    String before = "";
+                    for (int i = 0; i < nh.length(); i++) { JSONObject x = nh.optJSONObject(i); if (x != null && !x.optBoolean("skip") && !x.optString("site", "").isEmpty()) { before = x.optString("site"); break; } }
+                    m.put("lastSite", before);
+                } else if (!skip && !site.isEmpty() && sites != null) {
                     for (int i = 0; i < sites.length(); i++) if (site.equals(sites.optString(i))) { m.put("siteIdx", i); break; }
                     String before = "";
                     for (int i = 0; i < nh.length(); i++) { JSONObject x = nh.optJSONObject(i); if (x != null && !x.optBoolean("skip") && !x.optString("site", "").isEmpty()) { before = x.optString("site"); break; } }
