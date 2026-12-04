@@ -170,11 +170,13 @@ final class WidgetArt {
         int ch = body.height(), y = body.top;
         Rect rLabel = new Rect(body.left, y, body.right, y += Math.round(ch * 0.13f));
         Rect rName = new Rect(body.left, y += Math.round(ch * 0.02f), body.right, y += Math.round(ch * 0.22f));
-        Rect rTime = new Rect(body.left, y += Math.round(ch * 0.02f), body.right, y += Math.round(ch * 0.33f));
+        Rect rTime = new Rect(body.left, y += Math.round(ch * 0.02f), body.right, y += Math.round(ch * 0.28f));
+        Rect rDue = new Rect(body.left, y += Math.round(ch * 0.02f), body.right, y += Math.round(ch * 0.11f));
         Rect rDoses = new Rect(body.left, y + Math.round(ch * 0.04f), body.right, body.bottom);
         text(cv, c, L.label, rLabel, L.accentLight, 10, false, false);
         text(cv, c, L.name, rName, INK, 24, true, false);
         text(cv, c, L.time, rTime, L.tone, 72, true, true);
+        text(cv, c, L.info, rDue, L.muted, 11, false, false);
         doses(cv, c, rDoses, L, m, d);
         button(cv, c, btn, L, armed ? "TAP AGAIN" : col.width() < dp(d, 200) ? "GAVE IT" : "GAVE IT · RESET", d);
         g.give = btn;
@@ -249,15 +251,20 @@ final class WidgetArt {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(d, 3)); p.setColor(L.border); p.setAntiAlias(false);
             float rad = dp(d, 12), hw = dp(d, 3) / 2f;
             cv.drawRoundRect(new RectF(panel.left + hw, panel.top + hw, panel.right - hw, panel.bottom - hw), rad, rad, p);
-            int ch = btn.top - in.top - dp(d, 6), y = in.top;
-            Rect rLabel = new Rect(in.left, y, in.right, y += Math.round(ch * 0.13f));
-            Rect rName = new Rect(in.left, y += Math.round(ch * 0.02f), in.right, y += Math.round(ch * 0.24f));
-            Rect rTime = new Rect(in.left, y += Math.round(ch * 0.04f), in.right, y += Math.round(ch * 0.38f));
-            Rect rChips = new Rect(in.left, y + Math.round(ch * 0.04f), in.right, btn.top - dp(d, 8));
-            text(cv, c, L.label, rLabel, L.accentLight, 10, true, false);
-            text(cv, c, L.name, rName, INK, 26, true, false);
-            text(cv, c, L.time, rTime, L.tone, 80, true, true);
-            chips(cv, c, rChips, L, d, false);
+            // text is centred with extra room at the sides; the due line says which day ("DUE MONDAY 8:00 PM")
+            int side = dp(d, 8);
+            Rect tx = new Rect(in.left + side, in.top, in.right - side, btn.top - dp(d, 6));
+            int ch = tx.height(), y = tx.top;
+            Rect rLabel = new Rect(tx.left, y, tx.right, y += Math.round(ch * 0.11f));
+            Rect rName = new Rect(tx.left, y += Math.round(ch * 0.02f), tx.right, y += Math.round(ch * 0.21f));
+            Rect rTime = new Rect(tx.left, y += Math.round(ch * 0.03f), tx.right, y += Math.round(ch * 0.31f));
+            Rect rDue = new Rect(tx.left, y += Math.round(ch * 0.02f), tx.right, y += Math.round(ch * 0.12f));
+            Rect rChips = new Rect(in.left, y + Math.round(ch * 0.04f), in.right, tx.bottom - dp(d, 2));
+            text(cv, c, L.label, rLabel, L.accentLight, 10, true, false, true);
+            text(cv, c, L.name, rName, INK, 26, true, false, true);
+            text(cv, c, L.time, rTime, L.tone, 80, true, true, true);
+            text(cv, c, L.info, rDue, INK, 12, true, false, true);
+            chips(cv, c, rChips, L, d, true);
             button(cv, c, btn, L, armed ? "TAP AGAIN TO LOG" : in.width() < dp(d, 200) ? "GAVE IT" : "GAVE IT · RESET", d);
             out[k] = bmp;
         }

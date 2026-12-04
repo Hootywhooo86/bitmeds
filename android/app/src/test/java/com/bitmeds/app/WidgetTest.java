@@ -147,6 +147,14 @@ public class WidgetTest {
         JSONObject justG = new JSONObject(just.toString()).put("layout", "gauge");
         render(c, MedWidget.build(c, 5, justG, 2, 330, 160, now), 330, 160, "logged_gauge");
 
+        JSONObject purple = new JSONObject(testo.toString()).put("layout", "overlay").put("style", "ring").put("color", "#a78bfa").put("amount", 0.75)
+                .put("nextAt", now + 6 * Sched.HOUR + 8 * Sched.MIN).put("supply", new JSONObject().put("left", 6.75).put("size", 10));
+        JSONObject purpleMon = new JSONObject(purple.toString()).put("nextAt", now + 3 * Sched.DAY + 6 * Sched.HOUR);
+        render(c, MedWidget.build(c, 5, purple, 2, 200, 170, now), 200, 170, "user_today");
+        render(c, MedWidget.build(c, 5, purpleMon, 2, 200, 170, now), 200, 170, "user_days");
+        render(c, MedWidget.build(c, 5, purpleMon, 2, 330, 170, now), 330, 170, "user_wide");
+        render(c, MedWidget.build(c, 5, new JSONObject(purpleMon.toString()).put("layout", "gauge"), 2, 330, 170, now), 330, 170, "user_gauge");
+
         List<JSONObject> many = MedListWidget.sorted(new JSONArray().put(testo).put(text).put(heart).put(pen).put(late));
         assertEquals("t2", many.get(0).getString("id"));               // overdue first
         render(c, MedListWidget.build(c, 9, many, 330, 160, now), 330, 160, "list_0");
