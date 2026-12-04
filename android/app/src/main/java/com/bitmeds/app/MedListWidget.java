@@ -83,7 +83,10 @@ public class MedListWidget extends AppWidgetProvider {
                 MedWidget.place(v, FLIP[i], g.rowArt[i], g.d);
             }
             MedWidget.place(v, HIT[i], g.rowGive[i], g.d);
-            Intent give = GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_GIVE, wid, m.optString("id"));
+            long lastT = Sched.lastLogged(m);
+        boolean undo = lastT > 0 && now - lastT >= 0 && now - lastT < GiveReceiver.UNDO_MS && now - Store.armedAt(c, wid, m.optString("id")) > GiveReceiver.CONFIRM_MS;
+        Intent give = undo ? GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_UNDO, wid, m.optString("id")).putExtra(GiveReceiver.EXTRA_T, lastT)
+                           : GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_GIVE, wid, m.optString("id"));
             v.setOnClickPendingIntent(HIT[i], PendingIntent.getBroadcast(c, 0, give, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         return v;

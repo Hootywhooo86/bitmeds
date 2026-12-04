@@ -338,12 +338,16 @@ final class WidgetArt {
         boolean due, soon, textOnly;
         float frac;
         String name, label, time, info;
+        String logged;   // "20:01" for 2 minutes after a dose is logged: the button becomes "✓ LOGGED 20:01 · UNDO"
         java.util.List<String[]> chips = new java.util.ArrayList<>();
 
         Look(Context c, JSONObject m, long now, boolean armed) {
             long next = m.optLong("nextAt"), left = next - now;
             due = left <= 0; soon = Sched.isSoon(m, left);
             textOnly = Sprites.textOnly(m);
+            long last = Sched.lastLogged(m);
+            if (!armed && last > 0 && now - last >= 0 && now - last < GiveReceiver.UNDO_MS)
+                logged = android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date(last));
             acc = Pixel.shades(Pixel.hex(Sprites.accent(m)));
             bgSnap = Sprites.bg(m);
             bg = bgSnap;
@@ -435,7 +439,9 @@ final class WidgetArt {
     /** Chunky 3D pixel button: dark lip, bevel, shine stripe, pixel check icon, drop-shadowed label. */
     private static void button(Canvas cv, Context c, Rect r, Look L, String label, float d) {
         boolean confirm = label.startsWith("TAP") || label.startsWith("AGAIN");
-        int[] face = confirm ? new int[]{250, 204, 21} : L.due ? new int[]{255, 93, 93} : L.acc[0];
+        boolean done = L.logged != null && !confirm;
+        if (done) label = r.width() < dp(d, 150) ? "UNDO" : r.width() < dp(d, 230) ? L.logged + " · UNDO" : "LOGGED " + L.logged + " · UNDO";
+        int[] face = done ? new int[]{244, 241, 255} : confirm ? new int[]{250, 204, 21} : L.due ? new int[]{255, 93, 93} : L.acc[0];
         int[][] sh = Pixel.shades(face);
         int u = Math.max(1, dp(d, 1)), lip = Math.max(3, dp(d, 5));
         fill(cv, r, 0xFF000000);                                                    // outline

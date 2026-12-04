@@ -175,6 +175,7 @@
   .card .supply span.low{border-color:var(--red);color:var(--red);animation:pulseB 1s steps(2) infinite}
   .card .supply span.hot{border-color:var(--orange);color:var(--orange)}
 
+  .last .unlog{background:none;border:none;color:var(--red);font-family:var(--px);font-size:8px;padding:6px 4px;letter-spacing:1px}
   .clk-sup{font-family:var(--px);font-size:9px;color:var(--acc-l,var(--pill));margin-top:12px;letter-spacing:1px}
   .clk-sup.low{color:var(--red);animation:blinkc 1s steps(2,start) infinite}
   /* supply box */
@@ -250,7 +251,7 @@
   .wprev .wn{font-family:var(--px);font-size:10px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wprev .wd{font-size:13px;font-weight:800;color:var(--acc-l,var(--yellow));margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wprev > div{min-width:0}
-  .wprev .wt{font-family:var(--px);font-size:clamp(11px,3.9vw,15px);white-space:nowrap;color:var(--acc,var(--pill));margin-top:8px;text-shadow:0 0 8px var(--acc-glow)}
+  .wprev .wt{overflow:hidden;font-family:var(--px);font-size:clamp(11px,3.9vw,15px);white-space:nowrap;color:var(--acc,var(--pill));margin-top:8px;text-shadow:0 0 8px var(--acc-glow)}
   .wprev .wa{font-size:12px;color:var(--muted);margin-top:6px}
   .wprev .wb{grid-column:1/-1;font-family:var(--px);font-size:9px;text-align:center;padding:12px 8px;background:var(--acc,var(--pill));color:var(--acc-ink,#0b0b16);box-shadow:0 4px 0 var(--acc-d,var(--pill-deep));letter-spacing:1px}
   .txtprev{width:100%;max-width:120px;aspect-ratio:1;background:var(--cbg2,#101428);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:8px;overflow:hidden}
@@ -582,6 +583,30 @@
   }
   const round3 = x => Math.round(x * 1000) / 1000;
   function histPush(m, e){ m.hist = [e, ...(m.hist || [])].slice(0, 300); }
+  // Remove a logged (or skipped) dose. Removing the newest one rolls the timer, supply and site rotation back
+  // as if it never happened; removing an older one just takes it out of the log and gives the supply back.
+  // Mirrored in the Android app's Sched.removeDose.
+  function removeDose(m, t){
+    const hist = m.hist || [], i = hist.findIndex(e => e.t === t);
+    const e = i >= 0 ? hist[i] : { t };
+    const newest = !(m.hist || []).some(x => x.t > t) && !(m.log || []).some(x => x > t);
+    m.hist = hist.filter((_, j) => j !== i);
+    const li = (m.log || []).indexOf(t); if (li >= 0) m.log.splice(li, 1);
+    if (!e.skip && m.supply && m.supply.left != null) m.supply.left = round3(m.supply.left + (m.amount || 0));
+    if (newest){
+      const prev = m.hist.find(x => !x.skip) || null;
+      if (e.due) m.nextAt = e.due;
+      else m.nextAt = prev ? nextAfterGiven(Object.assign({}, m, { nextAt: prev.due || 0 }), prev.t) : Date.now();
+      m.periodStart = m.hist[0] ? m.hist[0].t : (m.log[0] || m.nextAt - (m.intervalMin || 480) * 60000);
+      if (!e.skip && e.site && m.sites && m.sites.includes(e.site)){
+        m.siteIdx = m.sites.indexOf(e.site);
+        const before = m.hist.find(x => x.site && !x.skip);
+        m.lastSite = before ? before.site : '';
+      }
+      m.alertedFor = m.nextAt; m.nAlerted = m.nextAt; m.snoozeAt = null;
+    }
+    m.u = Date.now();
+  }
 
   // ---------- helpers ----------
   const $ = id => document.getElementById(id);
@@ -698,6 +723,7 @@
             <button data-act="look">🎨 STYLE + COLOR</button>
             <button data-act="pin">${m.pinned ? '☆ UNPIN' : '★ PIN AS MAIN'}</button>
             <button data-act="skip">⤼ SKIP THIS DOSE</button>
+            <button data-act="unlog">↶ REMOVE LAST DOSE</button>
             <button data-act="refill">💧 REFILL / SET SUPPLY</button>
             <button data-act="dup">⧉ DUPLICATE</button>
             <button class="danger" data-act="del">✕ DELETE</button>
@@ -710,7 +736,7 @@
         ${hero && NATIVE ? '<button class="widgetbtn" data-act="widget">＋ ADD THIS MED TO HOME SCREEN</button>' : ''}
         ${hero && NATIVE && meds.length > 1 ? '<button class="widgetbtn" data-act="listwidget">＋ ADD ALL-MEDS WIDGET</button>' : ''}
         ${supplyLine(m)}
-        <div class="last">${m.log && m.log.length ? 'Last given ' + esc(fmtWhen(m.log[0])) : 'Not given yet'}</div>
+        <div class="last">${m.log && m.log.length ? 'Last given ' + esc(fmtWhen(m.log[0])) + ' · <button class="unlog" data-act="unlog">✕ REMOVE</button>' : 'Not given yet'}</div>
       </article>`;
   }
 
@@ -958,6 +984,13 @@
     if (act === 'menu'){ e.stopPropagation(); const mn = card.querySelector('.menu'); const was = mn.classList.contains('open'); document.querySelectorAll('.menu.open').forEach(x => x.classList.remove('open')); if (!was) mn.classList.add('open'); return; }
     if (act === 'reset') giveDose(m, btn);
     if (act === 'edit') startEdit(m);
+    if (act === 'unlog'){
+      const last = (m.hist || [])[0] ? m.hist[0].t : (m.log || [])[0];
+      if (!last) return toast('No dose logged yet.');
+      if (!confirm(`Remove the ${m.name} dose logged ${fmtWhen(last)}? The timer${m.supply ? ', supply' : ''} and site go back to how they were.`)) return;
+      undoSnap = snap(); removeDose(m, last); save(); render();
+      toast(`Dose removed. ${m.name} is due ${fmtWhen(m.nextAt)}.`, true);
+    }
     if (act === 'skip'){
       if (!confirm(`Skip this dose of ${m.name}? It's logged as skipped and the timer moves to the next one.`)) return;
       undoSnap = snap(); const now = Date.now();
@@ -1020,6 +1053,11 @@
     document.querySelectorAll('#styles canvas').forEach(cv => PA.paint(cv, { style: cv.dataset.style, icon: curIcon(), accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR));
   }
   $('layouts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selLayout = b.dataset.layout; paintLook(); beepGive(); });
+  function fitText(el){
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize), n = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 6 && n++ < 20){ size -= 1; el.style.fontSize = size + 'px'; }
+  }
   function paintWPrev(){
     $('wpName').textContent = $('fName').value.trim() || 'Your med';
     const amt = parseFloat($('fAmt').value) || 1;
@@ -1029,6 +1067,8 @@
     $('wpTime').textContent = fmtLeft(next - now);
     $('wpDue').textContent = 'due ' + fmtWhen(next);
     document.querySelectorAll('.txtprev').forEach(el => { el.querySelector('.tp-n').textContent = $('wpName').textContent; el.querySelector('.tp-t').textContent = fmtLeft(next - now); });
+    // long countdowns ("3D 02:15:42") shrink to fit their box instead of spilling out
+    document.querySelectorAll('#wpTime, .txtprev .tp-t').forEach(fitText);
   }
   function paintTypes(){
     $('types').innerHTML = TYPES.map(t => `<button type="button" class="type${t.k === selType ? ' sel' : ''}" data-k="${t.k}">${sprSpan(PA.TYPE_ICON[t.k], 44, selColor)}${t.label}</button>`).join('');
@@ -1203,7 +1243,7 @@
     get extra(){ return extra; }, set extra(v){ extra = v; },
     save, saveExtra, render: () => { firstPaint = true; render(); }, toast, esc, uid, fmtWhen, fmtLeft, fmtAmt, fmtSched, doseLine,
     nextSlotAfter, nextAfterGiven, GRACE, supplyOf, streakOf, iconOf, accOf, bgOf, styleOf, sprite, PA, NATIVE, RM,
-    onChange: f => hooks.push(f), burst, beepGive, typeOf
+    onChange: f => hooks.push(f), burst, beepGive, typeOf, removeDose
   };
   window.bitmedsEdit = id => { const m = meds.find(x => x.id === id); if (m) startEdit(m); };
   $('logoMark').innerHTML = sprite('syringe', 26);

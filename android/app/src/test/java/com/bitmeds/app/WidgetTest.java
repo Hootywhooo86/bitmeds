@@ -60,6 +60,27 @@ public class WidgetTest {
         assertEquals(0, Supply.streak(m));
     }
 
+    /** Logged twice by accident: removing both puts the timer, supply and site back exactly. */
+    @Test public void removeDoseUndoesEverything() throws Exception {
+        long mon8pm = at(2026, Calendar.NOVEMBER, 30, 20, 0);
+        JSONObject m = testo(mon8pm, mon8pm - 4 * Sched.DAY).put("supply", new JSONObject().put("left", 10.0).put("size", 10));
+        long next0 = m.getLong("nextAt"); int site0 = m.getInt("siteIdx");
+        Sched.give(m, mon8pm + 60_000);
+        long t1 = Sched.lastLogged(m);
+        Sched.give(m, mon8pm + 120_000);                // oops, again
+        long t2 = Sched.lastLogged(m);
+        assertEquals(9.0, m.getJSONObject("supply").getDouble("left"), 1e-9);
+        Sched.removeDose(m, t2);
+        assertEquals(9.5, m.getJSONObject("supply").getDouble("left"), 1e-9);
+        assertEquals(at(2026, Calendar.DECEMBER, 3, 20, 0), m.getLong("nextAt"));   // back to Thursday
+        Sched.removeDose(m, t1);
+        assertEquals(next0, m.getLong("nextAt"));
+        assertEquals(site0, m.getInt("siteIdx"));
+        assertEquals(10.0, m.getJSONObject("supply").getDouble("left"), 1e-9);
+        assertEquals(0, m.getJSONArray("hist").length());
+        assertEquals(0, m.getJSONArray("log").length());
+    }
+
     @Test public void twiceWeeklyScheduleAndSiteRotation() throws Exception {
         long mon8pm = at(2026, Calendar.NOVEMBER, 30, 20, 0), thu8pm = at(2026, Calendar.DECEMBER, 3, 20, 0);
         JSONObject m = testo(mon8pm, mon8pm - 4 * Sched.DAY);
@@ -119,6 +140,12 @@ public class WidgetTest {
         for (JSONObject m : new JSONObject[]{over, over2, gauge, gaugeLate})
             for (float[] sz : new float[][]{{330, 160}, {330, 250}, {170, 170}})
                 render(c, MedWidget.build(c, 5, m, 2, sz[0], sz[1], now), sz[0], sz[1], "layout_" + (q++));
+
+        JSONObject just = new JSONObject(testo.toString()).put("log", new JSONArray().put(now - 20_000));
+        for (float[] sz : new float[][]{{330, 160}, {170, 170}})
+            render(c, MedWidget.build(c, 5, just, 2, sz[0], sz[1], now), sz[0], sz[1], "logged_" + (int) sz[0]);
+        JSONObject justG = new JSONObject(just.toString()).put("layout", "gauge");
+        render(c, MedWidget.build(c, 5, justG, 2, 330, 160, now), 330, 160, "logged_gauge");
 
         List<JSONObject> many = MedListWidget.sorted(new JSONArray().put(testo).put(text).put(heart).put(pen).put(late));
         assertEquals("t2", many.get(0).getString("id"));               // overdue first

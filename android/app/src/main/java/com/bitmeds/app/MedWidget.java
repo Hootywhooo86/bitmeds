@@ -110,7 +110,10 @@ public class MedWidget extends AppWidgetProvider {
 
         place(v, R.id.give, g.give, g.d);
         v.setViewVisibility(R.id.give, View.VISIBLE);
-        Intent give = GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_GIVE, wid, m.optString("id"));
+        long lastT = Sched.lastLogged(m);
+        boolean undo = lastT > 0 && now - lastT >= 0 && now - lastT < GiveReceiver.UNDO_MS && now - Store.armedAt(c, wid, m.optString("id")) > GiveReceiver.CONFIRM_MS;
+        Intent give = undo ? GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_UNDO, wid, m.optString("id")).putExtra(GiveReceiver.EXTRA_T, lastT)
+                           : GiveReceiver.widgetIntent(c, GiveReceiver.ACTION_WIDGET_GIVE, wid, m.optString("id"));
         v.setOnClickPendingIntent(R.id.give, PendingIntent.getBroadcast(c, 0, give, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
     }

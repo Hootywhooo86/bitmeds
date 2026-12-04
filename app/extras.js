@@ -38,7 +38,8 @@
   .rows div b{font-family:var(--px);font-size:7px;padding:5px 6px;font-weight:400;white-space:nowrap}
   .rows .ok b{background:#0f2a22;color:var(--pill)} .rows .late b{background:#2a2410;color:var(--yellow)} .rows .skip b{background:#1f1f3a;color:var(--muted)} .rows .miss b{background:#2a1018;color:var(--red)}
   .rows div small{color:var(--muted);font-size:12px}
-  .rows div button{background:none;border:none;color:var(--muted);font-family:var(--px);font-size:10px;padding:4px}
+  .rows div button{background:none;border:none;color:var(--muted);font-family:var(--px);font-size:10px;padding:6px 4px;flex-shrink:0}
+  .rows div button[data-undose]{color:var(--red)}
   .body{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
   .body svg{width:150px;height:auto;image-rendering:pixelated;shape-rendering:crispEdges}
   @media (max-width:420px){.body{grid-template-columns:110px 1fr}.body svg{width:110px}}
@@ -127,7 +128,7 @@
     }
     const recent = ents.slice(0, 30).map(e => {
       const label = e.kind === 'skip' ? 'SKIPPED' : e.kind === 'late' ? 'LATE ' + Math.round((e.t - e.due) / 3600000) + 'H' : 'ON TIME';
-      return `<div class="${e.kind}"><span>${fmtDate(e.t)} · ${fmtTime(e.t)}${e.site ? ` <small>· ${esc(e.site)}</small>` : ''}</span><b>${label}</b></div>`;
+      return `<div class="${e.kind}"><span>${fmtDate(e.t)} · ${fmtTime(e.t)}${e.site ? ` <small>· ${esc(e.site)}</small>` : ''}</span><b>${label}</b><button data-undose="${e.t}" aria-label="Remove this dose">✕</button></div>`;
     }).join('') + missed.slice(-5).reverse().map(t => `<div class="miss"><span>${fmtDate(t)} · ${fmtTime(t)}</span><b>MISSED</b></div>`).join('');
     el.innerHTML = `
       <div class="xsec"><h3>▸ HISTORY</h3>
@@ -146,6 +147,11 @@
       ${(m.refills || []).length ? `<div class="xsec"><h3>▸ PRESCRIPTIONS PICKED UP</h3><div class="rows">${m.refills.map(r => `<div class="ok"><span>${fmtDate(r.t)}</span><b>${r.mode === 'add' ? '+' : '= '}${BM.fmtAmt(r.amt)} ${esc((m.unit || '').toUpperCase())}</b></div>`).join('')}</div></div>` : ''}
       <div class="xsec"><h3>▸ RECENT DOSES</h3><div class="rows">${recent || '<p class="note">Nothing logged yet — tap GAVE IT when you take a dose.</p>'}</div>
         <p class="note">Export your history for your doctor from the MORE tab.</p></div>`;
+    el.querySelectorAll('[data-undose]').forEach(b => b.onclick = () => {
+      const t = +b.dataset.undose;
+      if (!confirm(`Remove the ${m.name} dose from ${fmtDate(t)} ${fmtTime(t)}?`)) return;
+      BM.removeDose(m, t); BM.save(); paintHistory(); BM.toast('Dose removed.');
+    });
     $('hMeds').onclick = e => { const b = e.target.closest('button'); if (b) { hMed = b.dataset.med; paintHistory(); } };
     $('calPrev').onclick = () => { const d = new Date(hMonth); hMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(); paintHistory(); };
     $('calNext').onclick = () => { const d = new Date(hMonth); hMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(); paintHistory(); };

@@ -82,6 +82,58 @@ final class Sched {
         } catch (JSONException ignored) { }
     }
 
+    /** Remove a logged / skipped dose (port of removeDose in app/index.html). Removing the newest one rolls the
+     *  timer, supply and site rotation back; an older one just leaves the log and gives the supply back. */
+    static void removeDose(JSONObject m, long t) {
+        try {
+            JSONArray hist = m.optJSONArray("hist") == null ? new JSONArray() : m.optJSONArray("hist");
+            JSONArray log = m.optJSONArray("log") == null ? new JSONArray() : m.optJSONArray("log");
+            JSONObject e = null; int idx = -1; boolean newest = true;
+            for (int i = 0; i < hist.length(); i++) {
+                JSONObject x = hist.optJSONObject(i); if (x == null) continue;
+                if (x.optLong("t") == t && idx < 0) { e = x; idx = i; }
+                if (x.optLong("t") > t) newest = false;
+            }
+            for (int i = 0; i < log.length(); i++) if (log.optLong(i) > t) newest = false;
+            if (e == null) e = new JSONObject().put("t", t);
+            JSONArray nh = new JSONArray(), nl = new JSONArray();
+            for (int i = 0; i < hist.length(); i++) if (i != idx) nh.put(hist.opt(i));
+            boolean dropped = false;
+            for (int i = 0; i < log.length(); i++) { if (!dropped && log.optLong(i) == t) { dropped = true; continue; } nl.put(log.opt(i)); }
+            m.put("hist", nh); m.put("log", nl);
+            boolean skip = e.optBoolean("skip");
+            JSONObject sup = m.optJSONObject("supply");
+            if (!skip && sup != null && sup.has("left")) sup.put("left", Math.round((sup.optDouble("left") + m.optDouble("amount", 0)) * 1000) / 1000.0);
+            if (newest) {
+                JSONObject prev = null;
+                for (int i = 0; i < nh.length(); i++) { JSONObject x = nh.optJSONObject(i); if (x != null && !x.optBoolean("skip")) { prev = x; break; } }
+                long next;
+                if (e.has("due")) next = e.optLong("due");
+                else if (prev != null) next = nextAfterGiven(new JSONObject(m.toString()).put("nextAt", prev.optLong("due", 0)), prev.optLong("t"));
+                else next = System.currentTimeMillis();
+                m.put("nextAt", next);
+                long ps = nh.length() > 0 ? nh.optJSONObject(0).optLong("t") : nl.length() > 0 ? nl.optLong(0) : next - m.optLong("intervalMin", 480) * MIN;
+                m.put("periodStart", ps);
+                JSONArray sites = m.optJSONArray("sites");
+                String site = e.optString("site", "");
+                if (!skip && !site.isEmpty() && sites != null) {
+                    for (int i = 0; i < sites.length(); i++) if (site.equals(sites.optString(i))) { m.put("siteIdx", i); break; }
+                    String before = "";
+                    for (int i = 0; i < nh.length(); i++) { JSONObject x = nh.optJSONObject(i); if (x != null && !x.optBoolean("skip") && !x.optString("site", "").isEmpty()) { before = x.optString("site"); break; } }
+                    m.put("lastSite", before);
+                }
+                m.put("alertedFor", next); m.put("nAlerted", next); m.put("snoozeAt", JSONObject.NULL);
+            }
+            m.put("u", System.currentTimeMillis());
+        } catch (JSONException ignored) { }
+    }
+
+    /** Newest logged dose time, or 0. */
+    static long lastLogged(JSONObject m) {
+        JSONArray log = m.optJSONArray("log");
+        return log != null && log.length() > 0 ? log.optLong(0) : 0;
+    }
+
     static String nextSite(JSONObject m) {
         JSONArray s = m.optJSONArray("sites");
         if (s == null || s.length() == 0) return "";

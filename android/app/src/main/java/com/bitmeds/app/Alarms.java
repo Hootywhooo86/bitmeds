@@ -161,6 +161,26 @@ final class Alarms {
         try { c.getSystemService(NotificationManager.class).notify(id, n); } catch (SecurityException ignored) { }
     }
 
+    /** "✓ Testosterone logged 20:01" with an UNDO button, so a dose logged by mistake is one tap to take back. */
+    static void logged(Context c, JSONObject m, long t, String nextTxt) {
+        ensureChannel(c);
+        String id = m.optString("id");
+        int req = notifId(id);
+        Intent undo = new Intent(c, GiveReceiver.class).setAction(GiveReceiver.ACTION_UNDO)
+                .setData(android.net.Uri.parse("bitmeds://undo/" + android.net.Uri.encode(id) + "/" + t))
+                .putExtra(GiveReceiver.EXTRA_MED, id).putExtra(GiveReceiver.EXTRA_T, t);
+        PendingIntent pu = PendingIntent.getBroadcast(c, req + 4, undo, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(c, req, new Intent(c, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_syringe).setColor(0xFF34D399)
+                .setContentTitle("✓ " + m.optString("name") + " logged " + android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date(t)))
+                .setContentText(nextTxt).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
+                .setTimeoutAfter(10 * 60_000).setCategory(Notification.CATEGORY_STATUS)
+                .addAction(new Notification.Action.Builder(null, "↶ UNDO — I DIDN'T TAKE IT", pu).build())
+                .build();
+        try { c.getSystemService(NotificationManager.class).notify(req, n); } catch (SecurityException ignored) { }
+    }
+
     static void cancel(Context c, String medId) {
         c.getSystemService(NotificationManager.class).cancel(notifId(medId));
     }

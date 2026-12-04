@@ -16,8 +16,13 @@ import org.json.JSONObject;
 public class GiveReceiver extends BroadcastReceiver {
     static final String ACTION_GIVE = "com.bitmeds.app.GIVE";
     static final String ACTION_WIDGET_GIVE = "com.bitmeds.app.WIDGET_GIVE";
+    static final String ACTION_WIDGET_UNDO = "com.bitmeds.app.WIDGET_UNDO";
     static final String ACTION_SNOOZE = "com.bitmeds.app.SNOOZE";
     static final String ACTION_SKIP = "com.bitmeds.app.SKIP";
+    static final String ACTION_UNDO = "com.bitmeds.app.UNDO";
+    static final String EXTRA_T = "t";
+    /** How long the widget shows "✓ LOGGED · UNDO" after a dose is logged. */
+    static final long UNDO_MS = 2 * 60_000;
     static final String ACTION_CYCLE = "com.bitmeds.app.CYCLE";
     static final String ACTION_PINNED = "com.bitmeds.app.PINNED";
     static final String EXTRA_MED = "med";
@@ -37,6 +42,12 @@ public class GiveReceiver extends BroadcastReceiver {
         int wid = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (action == null) return;
         switch (action) {
+            case ACTION_WIDGET_UNDO: {
+                // the widget's "✓ LOGGED · UNDO" button
+                Intent u = new Intent(intent).setAction(ACTION_UNDO);
+                onReceive(c, u);
+                return;
+            }
             case ACTION_WIDGET_GIVE: {
                 long now = System.currentTimeMillis();
                 if (now - Store.armedAt(c, wid, medId) > CONFIRM_MS) {
@@ -56,6 +67,21 @@ public class GiveReceiver extends BroadcastReceiver {
                 return;
             }
             case ACTION_GIVE: give(c, medId); return;
+            case ACTION_UNDO: {
+                JSONArray meds = Store.load(c);
+                JSONObject m = Store.find(meds, medId);
+                long t = intent.getLongExtra(EXTRA_T, 0);
+                if (m == null) return;
+                if (t == 0) t = Sched.lastLogged(m);
+                if (t == 0) return;
+                Sched.removeDose(m, t);
+                Store.save(c, meds);
+                Alarms.cancel(c, medId);
+                Alarms.buzz(c, 30);
+                Toast.makeText(c, m.optString("name") + " dose removed. Due " + Sched.when(c, m.optLong("nextAt")), Toast.LENGTH_LONG).show();
+                after(c);
+                return;
+            }
             case ACTION_SNOOZE: snooze(c, medId); return;
             case ACTION_SKIP: {
                 JSONArray meds = Store.load(c);
@@ -93,8 +119,9 @@ public class GiveReceiver extends BroadcastReceiver {
         Alarms.cancel(c, medId);
         Alarms.buzz(c, 60);
         String site = Sched.nextSite(m);
-        Toast.makeText(c, m.optString("name") + " logged ✓  Next " + Sched.when(c, m.optLong("nextAt"))
-                + (site.isEmpty() ? "" : " · " + site), Toast.LENGTH_LONG).show();
+        String nextTxt = "Next " + Sched.when(c, m.optLong("nextAt")) + (site.isEmpty() ? "" : " · " + site);
+        Toast.makeText(c, m.optString("name") + " logged ✓  " + nextTxt, Toast.LENGTH_LONG).show();
+        Alarms.logged(c, m, Sched.lastLogged(m), nextTxt);
         after(c);
     }
 
