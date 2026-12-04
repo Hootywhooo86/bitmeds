@@ -348,4 +348,194 @@ final class Pixel {
     }
 
     private static void gp(int[] px, int x, int y, int[] c) { if (x >= 0 && x < GW && y >= 0 && y < GH) px[y * GW + x] = pack(c); }
+
+    // ---- SCENES: port of scene() in app/pixelart.js (128 x 64 backgrounds for the picture-behind-text widget)
+    static final int SW = 128, SH = 64;
+    static final String[] SCENES = {"night", "sunset", "space", "city", "day", "aurora"};
+
+    static int hsh(int n) {
+        n = (n ^ (n >>> 16)) * 0x45d9f3b; n = (n ^ (n >>> 16)) * 0x45d9f3b; n = n ^ (n >>> 16);
+        return n & 0x7fffffff;
+    }
+
+    static int tri(int x, int p) { int m = ((x % p) + p) % p; return Math.abs(m * 2 - p); }
+
+    private static final class Sc { int[] px = new int[SW * SH]; int k; int[][] ac;
+        void P(int x, int y, int[] c) { if (x >= 0 && x < SW && y >= 0 && y < SH) px[y * SW + x] = pack(c); } }
+
+    private static int[] H(String c) { return hex(c); }
+
+    private static void sky(Sc s, String[] stops, int y0, int y1) {
+        int n = stops.length - 1, span = y1 - y0;
+        int[][] st = new int[stops.length][];
+        for (int i = 0; i < stops.length; i++) st[i] = H(stops[i]);
+        for (int y = y0; y < y1; y++) {
+            int q = (y - y0) * n * 4 / span, si = Math.min(n - 1, q >> 2);
+            double f = (q & 3) / 4.0;
+            int[] col = mix(st[si], st[si + 1], si == n - 1 && q >= n * 4 ? 1 : f);
+            for (int x = 0; x < SW; x++) s.P(x, y, col);
+        }
+    }
+
+    private static void stars(Sc s, int n, int maxY, int seed) {
+        int[] W1 = {255, 255, 255}, K1 = {201, 198, 224}, D1 = {120, 117, 150};
+        for (int i = 0; i < n; i++) {
+            int sx = hsh(seed + i * 3) % SW, sy = hsh(seed + i * 3 + 1) % maxY, b = hsh(seed + i * 3 + 2) % 5;
+            if ((i + s.k) % 5 == 0) continue;
+            s.P(sx, sy, b == 0 ? W1 : K1);
+            if (b == 0 && (i & 1) == s.k) { s.P(sx - 1, sy, D1); s.P(sx + 1, sy, D1); s.P(sx, sy - 1, D1); s.P(sx, sy + 1, D1); }
+        }
+    }
+
+    private static void disc(Sc s, int cx, int cy, int r, int[] col, int[] shade) {
+        for (int y = cy - r; y <= cy + r; y++) for (int x = cx - r; x <= cx + r; x++) {
+            int dx = x - cx, dy = y - cy, d = dx * dx + dy * dy;
+            if (d > r * r) continue;
+            s.P(x, y, shade != null && dx + dy > r / 2.0 ? shade : col);
+        }
+    }
+
+    private static void ridge(Sc s, int base, int a, int pa, int b, int pb, int off, int[] col, int[] cap) {
+        for (int x = 0; x < SW; x++) {
+            int h = base - tri(x + off, pa) * a / 100 - tri(x + off * 3, pb) * b / 100;
+            for (int y = Math.max(0, h); y < SH; y++) s.P(x, y, cap != null && y < h + 3 && h < base - 13 ? cap : col);
+        }
+    }
+
+    private static void pines(Sc s, int y0, int step, int[] col, int[] col2, int seed) {
+        for (int tx = 2; tx < SW; tx += step) {
+            int th = 6 + hsh(seed + tx) % 6;
+            for (int r = 0; r < th; r++) { int hw = r * 2 / 5; for (int x = tx - hw; x <= tx + hw; x++) s.P(x, y0 - th + r, x == tx - hw ? col2 : col); }
+            s.P(tx, y0, col); s.P(tx, y0 + 1, col);
+        }
+    }
+
+    private static void cloud(Sc s, int cx, int cy, int w, int[] col, int[] shadow) {
+        for (int y = 0; y < 5; y++) for (int x = 0; x < w; x++) {
+            boolean mid = y == 0 && x > w / 2.0 - 2 && x < w / 2.0 + 3;   // JS: A || B || (mid ? false : D)
+            boolean edge = (y == 0 && (x < 3 || x >= w - 3)) || (y == 1 && (x < 1 || x >= w - 1)) || (!mid && y == 0 && (x < w / 3.0 || x > w * 2 / 3.0));
+            if (edge) continue;
+            s.P(cx + x, cy + y, y == 4 ? shadow : col);
+        }
+    }
+
+    static int[] scene(String name, String accent, String icon, int k) {
+        Sc s = new Sc();
+        s.k = k & 1;
+        s.ac = shades(hex(validHex(accent) ? accent : DEFAULT_COLOR));
+        int[][] ac = s.ac;
+        k = s.k;
+        if (name == null) name = "night";
+        switch (name) {
+            case "sunset": {
+                sky(s, new String[]{"#2b1055", "#7b2f7a", "#d9486b", "#ff8f4d", "#ffc46b"}, 0, 40);
+                for (int y = 26; y < 40; y++) for (int x = 50; x <= 78; x++) {
+                    int dx = x - 64, dy = y - 40;
+                    if (dx * dx + dy * dy <= 196 && !(y == 31 || y == 34 || y == 36 || y == 38)) s.P(x, y, y < 33 ? new int[]{255, 226, 122} : new int[]{255, 184, 107});
+                }
+                cloud(s, 12 + k, 12, 18, new int[]{255, 159, 176}, new int[]{217, 72, 107});
+                cloud(s, 92 - k, 18, 22, new int[]{255, 159, 176}, new int[]{217, 72, 107});
+                sky(s, new String[]{"#5a2a7a", "#2a1650", "#140b30"}, 40, 64);
+                for (int y = 41; y < SH; y += 2) { int w = 14 - (y - 40) / 3; for (int x = 64 - w; x <= 64 + w; x++) if ((x + y + k) % 4 < 2) s.P(x, y, new int[]{255, 184, 107}); }
+                for (int y = 43; y < SH; y += 4) for (int x = (y * 7) % 11; x < SW; x += 13) { s.P(x, y, new int[]{122, 74, 160}); s.P(x + 1, y, new int[]{122, 74, 160}); }
+                int[][] birds = {{30, 22}, {36, 20}, {100, 9}};
+                for (int j = 0; j < 3; j++) { int bx = birds[j][0] + (j == 2 ? -k : k), by = birds[j][1]; int[] bc = {43, 16, 85}; s.P(bx - 1, by - 1, bc); s.P(bx, by, bc); s.P(bx + 1, by - 1, bc); }
+                break;
+            }
+            case "space": {
+                int[][] NEB = {{28, 44, 24}, {58, 14, 18}, {12, 10, 12}};
+                int[] dark = {5, 5, 15};
+                for (int y = 0; y < SH; y++) for (int x = 0; x < SW; x++) {
+                    int best = 99;
+                    for (int[] nb : NEB) { int nx = x - nb[0], ny = (y - nb[1]) * 2, rr = nb[2]; best = Math.min(best, (nx * nx + ny * ny) * 10 / (rr * rr)); }
+                    int[] neb = best <= 3 ? mix(ac[0], dark, 0.5) : best <= 6 ? ((x + y) % 2 == 0 ? mix(ac[0], dark, 0.6) : mix(ac[0], dark, 0.78))
+                            : best <= 10 && (x + y) % 2 == 0 && (x & 2) == 0 ? mix(ac[0], dark, 0.8) : dark;
+                    s.P(x, y, neb);
+                }
+                stars(s, 70, SH, 7);
+                disc(s, 30, 15, 4, new int[]{154, 151, 184}, new int[]{90, 88, 120});
+                for (int y = 18; y < 62; y++) for (int x = 66; x < 126; x++) {
+                    int px2 = x - 96, py2 = y - 40;
+                    boolean inP = px2 * px2 + py2 * py2 <= 256;
+                    int ring = px2 * px2 * 25 + py2 * py2 * 676;
+                    boolean onRing = ring >= 17000 && ring <= 22000 && !(inP && py2 < 0);
+                    if (inP) s.P(x, y, px2 + py2 < -8 ? ac[1] : px2 + py2 > 8 ? ac[2] : ((y >> 2) & 1) == 1 ? ac[0] : mix(ac[0], ac[1], 0.35));
+                    if (onRing) s.P(x, y, (x & 1) == k ? new int[]{244, 241, 255} : new int[]{201, 198, 224});
+                }
+                break;
+            }
+            case "city": {
+                sky(s, new String[]{"#0b0b2a", "#1f1a4a", "#3a2a6b"}, 0, SH);
+                stars(s, 25, 24, 3);
+                disc(s, 20, 12, 6, new int[]{244, 241, 255}, new int[]{201, 198, 224});
+                for (int pass = 0; pass < 2; pass++) {
+                    for (int bx = pass * 3 - 2; bx < SW; ) {
+                        int bw = 7 + hsh(bx * 5 + pass * 99) % 9, bh = (pass == 1 ? 16 : 26) + hsh(bx * 7 + pass) % (pass == 1 ? 22 : 18), top = SH - 4 - bh;
+                        for (int y = top; y < SH - 4; y++) for (int x = bx; x < bx + bw; x++) {
+                            boolean win = (x - bx) % 3 == 1 && (y - top) % 3 == 1 && x < bx + bw - 1 && y > top;
+                            boolean lit = win && hsh(x * 13 + y * 7 + pass) % (pass == 1 ? 3 : 5) == 0;
+                            if (lit && pass == 1 && hsh(x * 31 + y) % 9 == k * 4) lit = false;
+                            s.P(x, y, lit ? (pass == 1 ? new int[]{255, 211, 107} : new int[]{90, 80, 150}) : pass == 1 ? new int[]{14, 12, 36} : new int[]{26, 24, 64});
+                        }
+                        if (pass == 1 && bw > 10) { int[] t = {14, 12, 36}; s.P(bx + (bw >> 1), top - 1, t); s.P(bx + (bw >> 1), top - 2, t); s.P(bx + (bw >> 1), top - 3, k == 1 ? new int[]{255, 93, 93} : new int[]{120, 30, 40}); }
+                        bx += bw + (pass == 1 ? 1 : 0);
+                    }
+                }
+                for (int x = 0; x < SW; x++) { for (int y = SH - 4; y < SH; y++) s.P(x, y, new int[]{11, 11, 22}); if (x % 8 < 4) s.P(x, SH - 2, ac[0]); }
+                break;
+            }
+            case "day": {
+                sky(s, new String[]{"#3a8ee6", "#6ab3ff", "#a8d8ff"}, 0, 44);
+                disc(s, 108, 12, 7, new int[]{255, 226, 122}, new int[]{255, 196, 84});
+                int[] RX = {0, 1, 1, 1, 0, -1, -1, -1}, RY = {-1, -1, 0, 1, 1, 1, 0, -1};
+                for (int i = 0; i < 8; i++) s.P(108 + RX[i] * (10 + k), 12 + RY[i] * (10 + k), new int[]{255, 226, 122});
+                cloud(s, 14 + k, 8, 20, new int[]{255, 255, 255}, new int[]{200, 220, 245});
+                cloud(s, 56 - k, 16, 26, new int[]{255, 255, 255}, new int[]{200, 220, 245});
+                ridge(s, 40, 30, 64, 15, 22, 0, new int[]{79, 179, 106}, null);
+                ridge(s, 50, 25, 40, 10, 18, 30, new int[]{47, 143, 78}, null);
+                int[][] FL = {{255, 255, 255}, {255, 211, 107}, {244, 114, 182}};
+                for (int i = 0; i < 40; i++) { int fx = hsh(i * 5 + 11) % SW, fy = 52 + hsh(i * 5 + 12) % 11; s.P(fx, fy, FL[i % 3]); }
+                pines(s, 57, 17, new int[]{24, 92, 52}, new int[]{35, 112, 64}, 5);
+                break;
+            }
+            case "aurora": {
+                sky(s, new String[]{"#050a1a", "#0b1530", "#12204a"}, 0, SH);
+                stars(s, 45, 40, 11);
+                int[] skyc = {11, 21, 48}, wh = {255, 255, 255};
+                for (int x = 0; x < SW; x++) {
+                    int yc = 12 + tri(x + k * 4, 40) * 30 / 100 + tri(x + 9, 23) * 15 / 100;
+                    for (int y = yc - 3; y < yc + 14; y++) {
+                        int dd = y < yc ? (yc - y) * 3 : (y - yc);
+                        if (dd > 13) continue;
+                        int[] col = mix(ac[1], skyc, Math.min(1, dd / 14.0));
+                        if (x % 3 == 0 && dd < 10) col = mix(col, wh, 0.15);
+                        if ((x + y) % 2 == 0 || dd < 7) s.P(x, y, col);
+                    }
+                }
+                ridge(s, 48, 40, 56, 20, 20, 7, new int[]{159, 176, 216}, new int[]{232, 238, 255});
+                ridge(s, 56, 15, 34, 8, 14, 21, new int[]{223, 231, 255}, null);
+                pines(s, 60, 11, new int[]{11, 21, 48}, new int[]{20, 40, 80}, 9);
+                break;
+            }
+            default: {
+                sky(s, new String[]{"#0b0b2a", "#1a1650", "#3b2a78", "#6a3f8f"}, 0, 46);
+                stars(s, 45, 32, 1);
+                disc(s, 104, 13, 7, new int[]{244, 241, 255}, new int[]{201, 198, 224});
+                int[] cr = {201, 198, 224};
+                s.P(102, 11, cr); s.P(106, 15, cr); s.P(101, 15, cr);
+                ridge(s, 40, 36, 48, 24, 22, 0, new int[]{42, 35, 80}, new int[]{201, 198, 224});
+                ridge(s, 50, 20, 36, 10, 16, 11, new int[]{22, 18, 48}, null);
+                pines(s, 60, 9, new int[]{13, 31, 23}, new int[]{18, 53, 38}, 3);
+                for (int x = 0; x < SW; x++) for (int y = 61; y < SH; y++) s.P(x, y, new int[]{11, 20, 16});
+            }
+        }
+        if (icon != null && !icon.isEmpty()) {
+            String[] rows = iconRows(icon, k);
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+                int[] cc = charColor(rows[y].charAt(x), ac);
+                if (cc != null) s.P(108 + x, 44 + y - k, cc);
+            }
+        }
+        return s.px;
+    }
 }

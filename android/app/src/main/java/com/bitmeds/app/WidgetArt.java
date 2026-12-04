@@ -203,74 +203,99 @@ final class WidgetArt {
 
     // ------------------------------------------------------------------ layout: OVERLAY
 
-    /** The animation fills the whole widget and the text sits on top of it. Returns 2 full frames (k = 0, 1). */
+    /**
+     * PICTURE BEHIND TEXT: a 128x64 pixel-art scene (night peaks, sunset sea, space, city, meadow, aurora) fills
+     * the widget, with neat outlined text on top. Returns 2 full frames (twinkling stars, flickering windows…).
+     */
     static Bitmap[] overlay(Context c, JSONObject m, float wDp, float hDp, boolean armed, long now, Geo g) {
         float d = c.getResources().getDisplayMetrics().density;
         int W = Math.max(40, Math.round(wDp * d)), H = Math.max(40, Math.round(hDp * d));
         Look L = new Look(c, m, now, armed);
         g.d = d;
-        int state = MedListWidget.stateOf(m, now), sh = dp(d, 4);
+        int sh = dp(d, 4);
         Rect panel = new Rect(0, 0, W - sh, H - sh);
-        int pad = dp(d, 10);
+        int pad = dp(d, 12);
         Rect in = new Rect(panel.left + pad, panel.top + pad, panel.right - pad, panel.bottom - pad);
-        int btnH = clamp(Math.round(in.height() * 0.26f), dp(d, 34), dp(d, 60));
+        int btnH = clamp(Math.round(in.height() * 0.25f), dp(d, 34), dp(d, 56));
         Rect btn = new Rect(in.left, in.bottom - btnH, in.right, in.bottom);
+        String sceneName = m.optString("scene", "night");
         Bitmap[] out = new Bitmap[2];
         for (int k = 0; k < 2; k++) {
             Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.RGB_565);
             Canvas cv = new Canvas(bmp);
             cv.drawColor(0xFF000000);
             drawPanel(cv, new Rect(sh, sh, W, H), BLACK, BLACK, d, 0);
-            // the art, scaled (nearest neighbour) to cover the panel
-            int[] px = Pixel.render(Sprites.style(m), Sprites.icon(m), Sprites.accent(m), Sprites.hex(L.bgSnap), L.frac, state, k);
-            // dim the picture toward the background so the text on top reads clearly
-            int[] bgc = L.bgSnap;
-            for (int i = 0; i < px.length; i++) {
-                int r = px[i] >> 16 & 255, gg = px[i] >> 8 & 255, b = px[i] & 255;
-                px[i] = (Math.round(r * 0.5f + bgc[0] * 0.5f) << 16) | (Math.round(gg * 0.5f + bgc[1] * 0.5f) << 8) | Math.round(b * 0.5f + bgc[2] * 0.5f);
-            }
-            int D = Math.max(panel.width(), panel.height()), ox = panel.left + (panel.width() - D) / 2, oy = panel.top + (panel.height() - D) / 2;
+            // scene scaled (nearest neighbour) to cover the panel
+            int[] px = Pixel.scene(sceneName, Sprites.accent(m), "", k);
+            float sc = Math.max(panel.width() / (float) Pixel.SW, panel.height() / (float) Pixel.SH);
+            float ox = panel.left + (panel.width() - Pixel.SW * sc) / 2f, oy = panel.top + (panel.height() - Pixel.SH * sc) / 2f;
             int[] row = new int[panel.width()];
             for (int yy = panel.top; yy < panel.bottom; yy++) {
-                int sy = (yy - oy) * Pixel.G / D;
-                for (int xx = panel.left; xx < panel.right; xx++) row[xx - panel.left] = 0xFF000000 | px[sy * Pixel.G + (xx - ox) * Pixel.G / D];
+                int sy = Math.min(Pixel.SH - 1, Math.max(0, (int) ((yy - oy) / sc)));
+                for (int xx = panel.left; xx < panel.right; xx++) {
+                    int sx = Math.min(Pixel.SW - 1, Math.max(0, (int) ((xx - ox) / sc)));
+                    row[xx - panel.left] = 0xFF000000 | px[sy * Pixel.SW + sx];
+                }
                 bmp.setPixels(row, 0, panel.width(), panel.left, yy, panel.width(), 1);
             }
-            // stepped dark bands top + bottom so the text reads on any picture
-            Paint p = new Paint();
-            int bands = 6;
-            for (int i = 0; i < bands; i++) {
-                p.setColor(Math.round(120 * (1 - i / (float) bands)) << 24);
-                int bh = Math.round(panel.height() * 0.42f / bands);
-                cv.drawRect(panel.left, panel.top + i * bh, panel.right, panel.top + (i + 1) * bh, p);
-                cv.drawRect(panel.left, panel.bottom - (i + 1) * bh - btnH, panel.right, panel.bottom - i * bh - btnH, p);
-            }
-            p.setColor(0xCC000000);
-            cv.drawRect(panel.left, btn.top - dp(d, 6), panel.right, panel.bottom, p);
-            // colour border on top
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(d, 3)); p.setColor(L.border); p.setAntiAlias(false);
-            float rad = dp(d, 12), hw = dp(d, 3) / 2f;
+            // rounded pixel corners + a colour frame
+            Paint p = new Paint(); p.setAntiAlias(false);
+            float rad = dp(d, 12);
+            android.graphics.Path corners = new android.graphics.Path();
+            corners.addRect(new RectF(panel), android.graphics.Path.Direction.CW);
+            corners.addRoundRect(new RectF(panel), rad, rad, android.graphics.Path.Direction.CCW);
+            p.setColor(0xFF000000); cv.drawPath(corners, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(d, 3)); p.setColor(L.border);
+            float hw = dp(d, 3) / 2f;
             cv.drawRoundRect(new RectF(panel.left + hw, panel.top + hw, panel.right - hw, panel.bottom - hw), rad, rad, p);
-            // text is centred with extra room at the sides; the due line says which day ("DUE MONDAY 8:00 PM")
-            int side = dp(d, 8);
-            Rect tx = new Rect(in.left + side, in.top, in.right - side, btn.top - dp(d, 6));
+            // neat text: name + dose, big timer, due day, one stats line — all outlined so they read on any scene
+            Rect tx = new Rect(in.left, in.top, in.right, btn.top - dp(d, 6));
             int ch = tx.height(), y = tx.top;
-            Rect rLabel = new Rect(tx.left, y, tx.right, y += Math.round(ch * 0.11f));
-            Rect rName = new Rect(tx.left, y += Math.round(ch * 0.02f), tx.right, y += Math.round(ch * 0.21f));
-            Rect rTime = new Rect(tx.left, y += Math.round(ch * 0.03f), tx.right, y += Math.round(ch * 0.31f));
-            Rect rDue = new Rect(tx.left, y += Math.round(ch * 0.02f), tx.right, y += Math.round(ch * 0.12f));
-            Rect rChips = new Rect(in.left, y + Math.round(ch * 0.04f), in.right, tx.bottom - dp(d, 2));
-            text(cv, c, L.label, rLabel, L.accentLight, 10, true, false, true);
-            text(cv, c, L.name, rName, INK, 26, true, false, true);
-            text(cv, c, L.time, rTime, L.tone, 80, true, true, true);
-            text(cv, c, L.info, rDue, INK, 12, true, false, true);
-            chips(cv, c, rChips, L, d, true);
+            // smaller blocks with gaps between them so the picture shows through
+            Rect rTop = new Rect(tx.left, y, tx.right, y += Math.round(ch * 0.17f));
+            Rect rTime = new Rect(tx.left, y += Math.round(ch * 0.1f), tx.right, y += Math.round(ch * 0.33f));
+            Rect rDue = new Rect(tx.left, y += Math.round(ch * 0.06f), tx.right, y += Math.round(ch * 0.13f));
+            Rect rStats = new Rect(tx.left, y + Math.round(ch * 0.05f), tx.right, tx.bottom);
+            String dose = Sched.doseLine(m).split(" · ")[0].toUpperCase(java.util.Locale.getDefault());
+            int doseW = Math.round(rTop.width() * 0.3f);
+            outlined(cv, c, L.name, new Rect(rTop.left, rTop.top, rTop.right - doseW - dp(d, 6), rTop.bottom), INK, 22, 0);
+            outlined(cv, c, dose, new Rect(rTop.right - doseW, rTop.top, rTop.right, rTop.bottom), L.accentLight, 12, 2);
+            outlined(cv, c, L.time, rTime, L.tone, 56, 1);
+            outlined(cv, c, L.info, rDue, INK, 12, 1);
+            StringBuilder st = new StringBuilder();
+            for (String[] chip : L.chips) { if (st.length() > 0) st.append("  ·  "); st.append(chip[0]); }
+            if (rStats.height() >= dp(d, 9)) outlined(cv, c, st.toString(), rStats, L.accentLight, 10, 1);
             button(cv, c, btn, L, armed ? "TAP AGAIN TO LOG" : in.width() < dp(d, 200) ? "GAVE IT" : "GAVE IT · RESET", d);
             out[k] = bmp;
         }
         g.give = btn;
         g.art = panel;
         return out;
+    }
+
+    /** Pixel text with a 1-pixel black outline all round (align 0 = left, 1 = centre, 2 = right). */
+    private static void outlined(Canvas cv, Context c, String s, Rect r, int color, int maxDp, int align) {
+        if (s == null || s.isEmpty() || r.width() <= 0 || r.height() <= 0) return;
+        Paint p = new Paint(); p.setAntiAlias(false); p.setTypeface(font(c));
+        float d = c.getResources().getDisplayMetrics().density;
+        int size = fitSize(p, s, r.width() - 4, Math.min(r.height(), Math.round(maxDp * d)));
+        p.setTextSize(size);
+        String o = s;
+        while (p.measureText(o) > r.width() && o.length() > 2) o = o.substring(0, o.length() - 2) + "…";
+        float w = p.measureText(o);
+        Rect b = new Rect(); p.getTextBounds("M", 0, 1, b);
+        float x = align == 1 ? r.left + (r.width() - w) / 2f : align == 2 ? r.right - w : r.left;
+        float y = Math.round(r.top + (r.height() + b.height()) / 2f);
+        int u = Math.max(1, size / 8);
+        if (size >= 24) {          // soft glow behind big text
+            Paint gp = new Paint(p); gp.setColor(color); gp.setAlpha(90); gp.setShadowLayer(size * 0.5f, 0, 0, color);
+            cv.drawText(o, x, y, gp);
+        }
+        p.setColor(0xFF000000);
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) if (dx != 0 || dy != 0) cv.drawText(o, x + dx * u, y + dy * u, p);
+        cv.drawText(o, x + u, y + 2 * u, p);   // drop shadow under the outline
+        p.setColor(color);
+        cv.drawText(o, x, y, p);
     }
 
     // ------------------------------------------------------------------ several meds

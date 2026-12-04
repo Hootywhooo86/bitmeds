@@ -92,7 +92,7 @@
 
   .clock{background:#07070f;border:3px solid var(--line);padding:14px 10px 12px;text-align:center;position:relative;overflow:hidden}
   .clock .lbl{font-family:var(--px);font-size:8px;color:var(--muted);letter-spacing:1px}
-  .clock .t{font-family:var(--px);font-size:clamp(18px,6vw,24px);color:var(--pill);margin:10px 0 8px;text-shadow:0 0 10px rgba(52,211,153,.5);letter-spacing:1px;display:flex;justify-content:center;height:1.25em;overflow:hidden;white-space:nowrap}
+  .clock .t{max-width:100%;font-family:var(--px);font-size:clamp(18px,6vw,24px);color:var(--pill);margin:10px 0 8px;text-shadow:0 0 10px rgba(52,211,153,.5);letter-spacing:1px;display:flex;justify-content:center;height:1.25em;overflow:hidden;white-space:nowrap}
   .clock .t span{display:inline-block}
   .clock .t span.roll{animation:roll .28s steps(4)}
   @keyframes roll{0%{transform:translateY(-70%);opacity:.2}60%{transform:translateY(12%)}100%{transform:none;opacity:1}}
@@ -225,6 +225,11 @@
   .styles button{background:var(--bg);border:3px solid var(--line);padding:8px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--px);font-size:7px;color:var(--muted);letter-spacing:1px}
   .styles button canvas{width:100%;max-width:120px;aspect-ratio:1;image-rendering:pixelated;display:block}
   .styles button.sel{border-color:var(--acc,var(--pill));color:var(--ink);box-shadow:inset 0 0 0 2px var(--acc-d,var(--pill-deep))}
+  .scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .scenes button{background:var(--bg);border:3px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:6px;font-family:var(--px);font-size:7px;color:var(--muted);letter-spacing:.5px;align-items:center}
+  .scenes button canvas{width:100%;aspect-ratio:2/1;image-rendering:pixelated;display:block}
+  .scenes button.sel{border-color:var(--acc,var(--pill));color:var(--ink)}
+  @media (max-width:420px){ .scenes{grid-template-columns:repeat(2,1fr)} }
   .layouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .layouts button{background:var(--bg);border:3px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:6px;font-family:var(--px);font-size:7px;color:var(--muted);letter-spacing:.5px;line-height:1.5;text-align:center;align-items:center}
   .layouts button small{font-family:'Inter',system-ui,sans-serif;font-size:11px;letter-spacing:0;color:var(--muted);line-height:1.3}
@@ -241,7 +246,10 @@
   .lt-gauge i:nth-of-type(1){left:30%;top:12%;width:45%} .lt-gauge i:nth-of-type(2){left:30%;top:32%;width:55%;height:18%;background:var(--acc,var(--pill))} .lt-gauge i:nth-of-type(3){left:30%;top:56%;width:20%;height:14%;background:var(--acc,var(--pill))}
   .lt-gauge b{left:30%}
   .wprev.lay-overlay{position:relative;grid-template-columns:1fr;overflow:hidden;isolation:isolate}
-  .wprev.lay-overlay canvas{position:absolute;inset:0;width:100%;height:auto;top:50%;transform:translateY(-50%);z-index:-1;opacity:.5}
+  .wprev.lay-overlay canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+  .wprev.lay-overlay .wn,.wprev.lay-overlay .wd,.wprev.lay-overlay .wt,.wprev.lay-overlay .wa{text-align:center;color:#f4f1ff;text-shadow:-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000,0 2px 0 #000,2px 3px 0 #000}
+  .wprev.lay-overlay .wt{color:var(--acc,var(--pill))}
+  .wprev.lay-overlay .wd{color:var(--acc-l,var(--yellow))}
   .wprev.lay-overlay .wt{font-size:clamp(20px,7vw,30px)}
   .wprev.lay-gauge{grid-template-columns:56px 1fr}
   .wprev.lay-gauge canvas{width:56px;height:140px}
@@ -420,6 +428,7 @@
         <div class="wprev-cap">▼ HOME SCREEN WIDGET PREVIEW</div>
         <div class="step sub">WIDGET LAYOUT</div>
         <div class="layouts" id="layouts"></div>
+        <div id="sceneBox"><div class="step sub">PICTURE · 6 PIXEL SCENES</div><div class="scenes" id="scenes"></div></div>
         <div class="wprev" id="wprev">
           <canvas data-prev="1"></canvas>
           <div><div class="wn" id="wpName">Your med</div><div class="wd" id="wpDose"></div><div class="wt" id="wpTime">--:--:--</div><div class="wa" id="wpDue"></div></div>
@@ -850,7 +859,10 @@
       card.classList.toggle('due', left <= 0);
       card.classList.toggle('soon', isSoon(m, left));
       card.querySelector('[data-f=lbl]').textContent = left <= 0 ? '⚠ DUE NOW · OVERDUE BY' : 'NEXT DOSE IN';
-      setDigits(card.querySelector('[data-f=t]'), (left <= 0 ? '+' : '') + fmtLeft(left));
+      const tEl = card.querySelector('[data-f=t]'), tStr = (left <= 0 ? '+' : '') + fmtLeft(left);
+      const relen = (tEl.dataset.v || '').length !== tStr.length;
+      setDigits(tEl, tStr);
+      if (relen || tEl.scrollWidth > tEl.clientWidth + 1) fitText(tEl);   // long countdowns shrink to fit the box
       card.querySelector('[data-f=at]').textContent = (left <= 0 ? 'was due ' : 'due ') + fmtWhen(m.nextAt);
       const filled = Math.round(fracOf(m, now) * 24);
       card.querySelectorAll('.segs i').forEach((s, i) => { s.classList.toggle('f', i < filled); s.classList.toggle('h', left > 0 && i === filled - 1 && Math.floor(now / 1000) % 2 === 0); });
@@ -1011,7 +1023,7 @@
   // ---------- form ----------
   let selType = 'injection', editing = null, sched = 'days', selDays = [1,4], selSites = [];
   const LAYOUTS = [['classic', 'CLASSIC', 'Animation beside the timer'], ['overlay', 'PICTURE BEHIND TEXT', 'Animation fills the widget, text on top'], ['gauge', 'SYRINGE GAUGE', 'Big syringe fills up · doses left']];
-  let selLayout = 'classic';
+  let selLayout = 'classic', selScene = 'night';
   let selIcon = null, selColor = PA.COLORS[0], selBg = PA.BGS[0], selStyle = 'ring'; // selIcon null = follow the type
   const curIcon = () => selIcon || PA.TYPE_ICON[selType];
   // backgrounds stay dark enough for the white text on cards + widget to read
@@ -1028,6 +1040,8 @@
     $('wprev').classList.toggle('textonly', selStyle === 'text');
     $('layouts').innerHTML = LAYOUTS.map(([k, l, d]) => `<button type="button" data-layout="${k}" class="${k === selLayout ? 'sel' : ''}"><div class="lt lt-${k}"><canvas data-lt="${k}"></canvas><i></i><i></i><i></i><b></b></div><span>${l}</span><small>${d}</small></button>`).join('');
     ['classic', 'overlay', 'gauge'].forEach(k => $('wprev').classList.toggle('lay-' + k, selStyle !== 'text' && selLayout === k));
+    $('sceneBox').hidden = !(selLayout === 'overlay' && selStyle !== 'text');
+    $('scenes').innerHTML = PA.SCENES.map(([k, l]) => `<button type="button" data-scene="${k}" class="${k === selScene ? 'sel' : ''}"><canvas data-scene="${k}"></canvas>${l}</button>`).join('');
     paintTypes();
   }
   $('icons').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selIcon = b.dataset.icon; paintLook(); });
@@ -1043,7 +1057,9 @@
     document.querySelectorAll('#layouts canvas').forEach(cv => cv.dataset.lt === 'gauge'
       ? PA.paintGauge(cv, { accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR)
       : PA.paint(cv, { style: selStyle === 'text' ? 'ring' : selStyle, icon: curIcon(), accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR));
+    if (selLayout === 'overlay') document.querySelectorAll('#scenes canvas').forEach(cv => PA.paintScene(cv, { scene: cv.dataset.scene, accent: selColor, icon: '', k: frameK(t) >> 1 }, DPR));
     const wcv = document.querySelector('#wprev canvas');
+    if (wcv && selLayout === 'overlay' && selStyle !== 'text') { PA.paintScene(wcv, { scene: selScene, accent: selColor, icon: '', k: frameK(t) >> 1 }, DPR); return paintStylesOnly(t, demo); }
     if (wcv && selLayout === 'gauge' && selStyle !== 'text') { PA.paintGauge(wcv, { accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR); return paintStylesOnly(t, demo); }
     document.querySelectorAll('#styles canvas').forEach(cv => PA.paint(cv, { style: cv.dataset.style, icon: curIcon(), accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR));
     const cv = document.querySelector('#wprev canvas');
@@ -1052,6 +1068,7 @@
   function paintStylesOnly(t, demo){
     document.querySelectorAll('#styles canvas').forEach(cv => PA.paint(cv, { style: cv.dataset.style, icon: curIcon(), accent: selColor, bg: selBg, frac: demo, state: 0, k: frameK(t) }, DPR));
   }
+  $('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selScene = b.dataset.scene; paintLook(); beepGive(); });
   $('layouts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selLayout = b.dataset.layout; paintLook(); beepGive(); });
   function fitText(el){
     el.style.fontSize = '';
@@ -1138,7 +1155,7 @@
 
   function resetForm(){
     $('form').reset(); selType = 'injection'; sched = 'days'; selDays = [1,4]; selSites = [];
-    selIcon = null; selColor = PA.COLORS[0]; selBg = PA.BGS[0]; selStyle = 'ring'; selLayout = 'classic';
+    selIcon = null; selColor = PA.COLORS[0]; selBg = PA.BGS[0]; selStyle = 'ring'; selLayout = 'classic'; selScene = 'night';
     paintTypes(); paintUnits(); paintSites(); paintLook();
     $('fAmt').value = 1; $('fH').value = 8; $('fM').value = 0; $('fTime').value = '20:00'; $('atWrap').style.display = 'none';
     $('err').textContent = ''; paintPresets(); paintSched();
@@ -1147,7 +1164,7 @@
   function startEdit(m, look){
     editing = m.id; selType = m.type; sched = m.sched || 'interval';
     selDays = m.days && m.days.length ? [...m.days] : [1,4]; selSites = [...(m.sites || [])];
-    selIcon = m.icon || null; selColor = accOf(m); selBg = bgOf(m); selStyle = styleOf(m); selLayout = m.layout || 'classic';
+    selIcon = m.icon || null; selColor = accOf(m); selBg = bgOf(m); selStyle = styleOf(m); selLayout = m.layout || 'classic'; selScene = m.scene || 'night';
     paintTypes(); paintUnits(m.unit); paintSites(); paintLook();
     $('fName').value = m.name; $('fFor').value = m.forWho || ''; $('fAmt').value = m.amount; $('fStr').value = m.strength || '';
     $('fH').value = Math.floor((m.intervalMin || 480) / 60); $('fM').value = (m.intervalMin || 480) % 60; paintPresets();
@@ -1182,7 +1199,7 @@
                   strength: $('fStr').value.trim(), desc: $('fDesc').value.trim(),
                   sched, intervalMin: intervalMin || 480, days: [...selDays], time,
                   sites: selType === 'injection' ? [...selSites] : [], log: existing ? existing.log || [] : [],
-                  icon: curIcon(), color: selColor, bg: selBg, style: selStyle, layout: selLayout, u: Date.now() };
+                  icon: curIcon(), color: selColor, bg: selBg, style: selStyle, layout: selLayout, scene: selScene, u: Date.now() };
     const supLeft = parseFloat($('fSupLeft').value), supSize = parseFloat($('fSupSize').value), lowDays = parseInt($('fLowDays').value, 10) || 14;
     if (supLeft >= 0) rec.supply = { left: supLeft, size: supSize >= supLeft ? supSize : supLeft, lowDays };
     else if (existing && existing.supply && $('fSupLeft').value === '') delete rec.supply;

@@ -155,6 +155,15 @@ public class WidgetTest {
         render(c, MedWidget.build(c, 5, purpleMon, 2, 330, 170, now), 330, 170, "user_wide");
         render(c, MedWidget.build(c, 5, new JSONObject(purpleMon.toString()).put("layout", "gauge"), 2, 330, 170, now), 330, 170, "user_gauge");
 
+        String[] scenes = {"night", "sunset", "space", "city", "day", "aurora"};
+        String[] tints = {"#a78bfa", "#ff9f1c", "#f472b6", "#facc15", "#34d399", "#22d3ee"};
+        for (int i = 0; i < scenes.length; i++) {
+            JSONObject sc = new JSONObject(purpleMon.toString()).put("scene", scenes[i]).put("color", tints[i]);
+            render(c, MedWidget.build(c, 5, sc, 2, 330, 170, now), 330, 170, "scene_" + scenes[i]);
+        }
+        render(c, MedWidget.build(c, 5, new JSONObject(purple.toString()).put("scene", "night"), 2, 200, 170, now), 200, 170, "scene_small");
+        render(c, MedWidget.build(c, 5, new JSONObject(purple.toString()).put("scene", "city").put("nextAt", now - 7 * Sched.MIN), 2, 330, 170, now), 330, 170, "scene_late");
+
         List<JSONObject> many = MedListWidget.sorted(new JSONArray().put(testo).put(text).put(heart).put(pen).put(late));
         assertEquals("t2", many.get(0).getString("id"));               // overdue first
         render(c, MedListWidget.build(c, 9, many, 330, 160, now), 330, 160, "list_0");

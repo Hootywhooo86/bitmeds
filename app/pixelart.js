@@ -385,6 +385,166 @@
     var cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false; cx.drawImage(buf, 0, 0, size, size);
   }
 
+  // ---- SCENES: 128 x 64 pixel-art backgrounds for the "picture behind text" widget ----
+  // Integer maths only (plus Math.floor on small ratios) so Pixel.java matches pixel for pixel.
+  var SW = 128, SH = 64;
+  var SCENES = [['night', 'NIGHT PEAKS'], ['sunset', 'SUNSET SEA'], ['space', 'OUTER SPACE'], ['city', 'CITY NIGHTS'], ['day', 'SUNNY MEADOW'], ['aurora', 'AURORA']];
+  function hsh(n) {                                    // integer hash (same bits in Java with >>> and int *)
+    n = n | 0; n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = n ^ (n >>> 16);
+    return n & 0x7fffffff;
+  }
+  function tri(x, p) { var m = ((x % p) + p) % p; return Math.abs(m * 2 - p); }   // 0..p, integer
+  function scene(o) {
+    var name = o.scene || 'night', k = o.k & 1, px = new Array(SW * SH), x, y, i;
+    var ac = shades(hex(validHex(o.accent) ? o.accent : COLORS[0]));
+    function P(x, y, c) { if (x >= 0 && x < SW && y >= 0 && y < SH) px[y * SW + x] = pack(c); }
+    function H(c) { return hex(c); }
+    function sky(stops, y0, y1) {                       // banded vertical gradient (4 steps between stops)
+      var st = stops.map(H), n = st.length - 1, span = y1 - y0;
+      for (y = y0; y < y1; y++) {
+        var q = Math.floor((y - y0) * n * 4 / span), si = Math.min(n - 1, q >> 2), f = (q & 3) / 4;
+        var col = mix(st[si], st[si + 1], si === n - 1 && q >= n * 4 ? 1 : f);
+        for (x = 0; x < SW; x++) P(x, y, col);
+      }
+    }
+    function stars(n, maxY, seed) {
+      for (i = 0; i < n; i++) {
+        var sx = hsh(seed + i * 3) % SW, sy = hsh(seed + i * 3 + 1) % maxY, b = hsh(seed + i * 3 + 2) % 5;
+        if ((i + k) % 5 === 0) continue;                // twinkle
+        P(sx, sy, b === 0 ? [255, 255, 255] : [201, 198, 224]);
+        if (b === 0 && (i & 1) === k) { P(sx - 1, sy, [120, 117, 150]); P(sx + 1, sy, [120, 117, 150]); P(sx, sy - 1, [120, 117, 150]); P(sx, sy + 1, [120, 117, 150]); }
+      }
+    }
+    function disc(cx, cy, r, col, shade) {
+      for (y = cy - r; y <= cy + r; y++) for (x = cx - r; x <= cx + r; x++) {
+        var dx = x - cx, dy = y - cy, d = dx * dx + dy * dy;
+        if (d > r * r) continue;
+        P(x, y, shade && dx + dy > r / 2 ? shade : col);
+      }
+    }
+    function ridge(base, a, pa, b, pb, off, col, cap) {   // mountain / hill silhouette down to the bottom
+      for (x = 0; x < SW; x++) {
+        var h = base - Math.floor(tri(x + off, pa) * a / 100) - Math.floor(tri(x + off * 3, pb) * b / 100);
+        for (y = Math.max(0, h); y < SH; y++) P(x, y, cap && y < h + 3 && h < base - 13 ? cap : col);
+      }
+    }
+    function pines(y0, step, col, col2, seed) {
+      for (var tx = 2; tx < SW; tx += step) {
+        var th = 6 + hsh(seed + tx) % 6;
+        for (var r = 0; r < th; r++) { var hw = Math.floor(r * 2 / 5); for (x = tx - hw; x <= tx + hw; x++) P(x, y0 - th + r, x === tx - hw ? col2 : col); }
+        P(tx, y0, col); P(tx, y0 + 1, col);
+      }
+    }
+    function cloud(cx, cy, w, col, shadow) {
+      for (y = 0; y < 5; y++) for (x = 0; x < w; x++) {
+        var edge = (y === 0 && (x < 3 || x >= w - 3)) || (y === 1 && (x < 1 || x >= w - 1)) || (y === 0 && x > w / 2 - 2 && x < w / 2 + 3 ? false : y === 0 && (x < w / 3 || x > w * 2 / 3));
+        if (edge) continue;
+        P(cx + x, cy + y, y === 4 ? shadow : col);
+      }
+    }
+    if (name === 'sunset') {
+      sky(['#2b1055', '#7b2f7a', '#d9486b', '#ff8f4d', '#ffc46b'], 0, 40);
+      for (y = 26; y < 40; y++) for (x = 50; x <= 78; x++) {      // striped retro sun
+        var dx = x - 64, dy = y - 40;
+        if (dx * dx + dy * dy <= 196 && !(y === 31 || y === 34 || y === 36 || y === 38)) P(x, y, y < 33 ? [255, 226, 122] : [255, 184, 107]);
+      }
+      cloud(12 + k, 12, 18, [255, 159, 176], [217, 72, 107]); cloud(92 - k, 18, 22, [255, 159, 176], [217, 72, 107]);
+      sky(['#5a2a7a', '#2a1650', '#140b30'], 40, 64);
+      for (y = 41; y < SH; y += 2) { var w = 14 - Math.floor((y - 40) / 3); for (x = 64 - w; x <= 64 + w; x++) if ((x + y + k) % 4 < 2) P(x, y, [255, 184, 107]); }
+      for (y = 43; y < SH; y += 4) for (x = (y * 7) % 11; x < SW; x += 13) { P(x, y, [122, 74, 160]); P(x + 1, y, [122, 74, 160]); }
+      [[30, 22], [36, 20], [100, 9]].forEach(function (b, j) { var bx = b[0] + (j === 2 ? -k : k); P(bx - 1, b[1] - 1, [43, 16, 85]); P(bx, b[1], [43, 16, 85]); P(bx + 1, b[1] - 1, [43, 16, 85]); });
+    } else if (name === 'space') {
+      var NEB = [[28, 44, 24], [58, 14, 18], [12, 10, 12]];  // soft dithered nebula clouds in the med's colour
+      for (y = 0; y < SH; y++) for (x = 0; x < SW; x++) {
+        var best = 99;
+        for (i = 0; i < NEB.length; i++) { var nx = x - NEB[i][0], ny = (y - NEB[i][1]) * 2, rr = NEB[i][2]; best = Math.min(best, Math.floor((nx * nx + ny * ny) * 10 / (rr * rr))); }
+        var neb = best <= 3 ? mix(ac[0], [5, 5, 15], 0.5) : best <= 6 ? ((x + y) % 2 === 0 ? mix(ac[0], [5, 5, 15], 0.6) : mix(ac[0], [5, 5, 15], 0.78)) : best <= 10 && (x + y) % 2 === 0 && (x & 2) === 0 ? mix(ac[0], [5, 5, 15], 0.8) : [5, 5, 15];
+        P(x, y, neb);
+      }
+      stars(70, SH, 7);
+      disc(30, 15, 4, [154, 151, 184], [90, 88, 120]);
+      for (y = 18; y < 62; y++) for (x = 66; x < 126; x++) {   // ringed planet
+        var px2 = x - 96, py2 = y - 40, inP = px2 * px2 + py2 * py2 <= 256;
+        var ring = px2 * px2 * 25 + py2 * py2 * 676;            // ellipse 26 x 5
+        var onRing = ring >= 17000 && ring <= 22000 && !(inP && py2 < 0);
+        if (inP) P(x, y, px2 + py2 < -8 ? ac[1] : px2 + py2 > 8 ? ac[2] : ((y >> 2) & 1) ? ac[0] : mix(ac[0], ac[1], 0.35));
+        if (onRing) P(x, y, (x & 1) === k ? [244, 241, 255] : [201, 198, 224]);
+      }
+    } else if (name === 'city') {
+      sky(['#0b0b2a', '#1f1a4a', '#3a2a6b'], 0, SH);
+      stars(25, 24, 3);
+      disc(20, 12, 6, [244, 241, 255], [201, 198, 224]);
+      for (var pass = 0; pass < 2; pass++) {
+        for (var bx = pass * 3 - 2; bx < SW;) {
+          var bw = 7 + hsh(bx * 5 + pass * 99) % 9, bh = (pass ? 16 : 26) + hsh(bx * 7 + pass) % (pass ? 22 : 18), top = SH - 4 - bh;
+          for (y = top; y < SH - 4; y++) for (x = bx; x < bx + bw; x++) {
+            var win = (x - bx) % 3 === 1 && (y - top) % 3 === 1 && x < bx + bw - 1 && y > top;
+            var lit = win && hsh(x * 13 + y * 7 + pass) % (pass ? 3 : 5) === 0;
+            if (lit && pass && hsh(x * 31 + y) % 9 === k * 4) lit = false;         // a window flickers
+            P(x, y, lit ? (pass ? [255, 211, 107] : [90, 80, 150]) : pass ? [14, 12, 36] : [26, 24, 64]);
+          }
+          if (pass && bw > 10) { P(bx + (bw >> 1), top - 1, [14, 12, 36]); P(bx + (bw >> 1), top - 2, [14, 12, 36]); P(bx + (bw >> 1), top - 3, k ? [255, 93, 93] : [120, 30, 40]); }
+          bx += bw + (pass ? 1 : 0);
+        }
+      }
+      for (x = 0; x < SW; x++) { for (y = SH - 4; y < SH; y++) P(x, y, [11, 11, 22]); if (x % 8 < 4) P(x, SH - 2, ac[0]); }
+    } else if (name === 'day') {
+      sky(['#3a8ee6', '#6ab3ff', '#a8d8ff'], 0, 44);
+      disc(108, 12, 7, [255, 226, 122], [255, 196, 84]);
+      for (i = 0; i < 8; i++) { var rx = [0, 1, 1, 1, 0, -1, -1, -1][i], ry = [-1, -1, 0, 1, 1, 1, 0, -1][i]; P(108 + rx * (10 + k), 12 + ry * (10 + k), [255, 226, 122]); }
+      cloud(14 + k, 8, 20, [255, 255, 255], [200, 220, 245]); cloud(56 - k, 16, 26, [255, 255, 255], [200, 220, 245]);
+      ridge(40, 30, 64, 15, 22, 0, [79, 179, 106], null);
+      ridge(50, 25, 40, 10, 18, 30, [47, 143, 78], null);
+      for (i = 0; i < 40; i++) { var fx = hsh(i * 5 + 11) % SW, fy = 52 + hsh(i * 5 + 12) % 11; P(fx, fy, [[255, 255, 255], [255, 211, 107], [244, 114, 182]][i % 3]); }
+      pines(57, 17, [24, 92, 52], [35, 112, 64], 5);
+    } else if (name === 'aurora') {
+      sky(['#050a1a', '#0b1530', '#12204a'], 0, SH);
+      stars(45, 40, 11);
+      for (x = 0; x < SW; x++) {
+        var yc = 12 + Math.floor(tri(x + k * 4, 40) * 30 / 100) + Math.floor(tri(x + 9, 23) * 15 / 100);
+        for (y = yc - 3; y < yc + 14; y++) {
+          var dd = y < yc ? (yc - y) * 3 : (y - yc);
+          if (dd > 13) continue;
+          var col = mix(ac[1], [11, 21, 48], Math.min(1, dd / 14));
+          if (x % 3 === 0 && dd < 10) col = mix(col, [255, 255, 255], 0.15);
+          if ((x + y) % 2 === 0 || dd < 7) P(x, y, col);
+        }
+      }
+      ridge(48, 40, 56, 20, 20, 7, [159, 176, 216], [232, 238, 255]);
+      ridge(56, 15, 34, 8, 14, 21, [223, 231, 255], null);
+      pines(60, 11, [11, 21, 48], [20, 40, 80], 9);
+    } else {                                               // night peaks (default)
+      sky(['#0b0b2a', '#1a1650', '#3b2a78', '#6a3f8f'], 0, 46);
+      stars(45, 32, 1);
+      disc(104, 13, 7, [244, 241, 255], [201, 198, 224]);
+      P(102, 11, [201, 198, 224]); P(106, 15, [201, 198, 224]); P(101, 15, [201, 198, 224]);
+      ridge(40, 36, 48, 24, 22, 0, [42, 35, 80], [201, 198, 224]);
+      ridge(50, 20, 36, 10, 16, 11, [22, 18, 48], null);
+      pines(60, 9, [13, 31, 23], [18, 53, 38], 3);
+      for (x = 0; x < SW; x++) for (y = 61; y < SH; y++) P(x, y, [11, 20, 16]);
+    }
+    // the med's own icon stands in the scene, bottom right
+    if (o.icon) {
+      var rows = iconRows(o.icon, k), bob = k;
+      for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) { var cc = charColor(rows[y].charAt(x), ac); if (cc) P(108 + x, 44 + y - bob, cc); }
+    }
+    return { w: SW, h: SH, px: px };
+  }
+  var sbuf = null;
+  function paintScene(canvas, opts, dpr) {
+    if (typeof document === 'undefined') return;
+    if (!sbuf) { sbuf = document.createElement('canvas'); sbuf.width = SW; sbuf.height = SH; }
+    var cw = canvas.clientWidth, chh = canvas.clientHeight; if (!cw || !chh) return;
+    var w = Math.round(cw * (dpr || 1)), h = Math.round(chh * (dpr || 1));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    var g = scene(opts), bx = sbuf.getContext('2d'), im = bx.createImageData(SW, SH), d = im.data;
+    for (var i = 0; i < g.px.length; i++) { d[i * 4] = g.px[i] >> 16 & 255; d[i * 4 + 1] = g.px[i] >> 8 & 255; d[i * 4 + 2] = g.px[i] & 255; d[i * 4 + 3] = 255; }
+    bx.putImageData(im, 0, 0);
+    var cx = canvas.getContext('2d'); cx.imageSmoothingEnabled = false;
+    var sc = Math.max(w / SW, h / SH), dw = SW * sc, dh = SH * sc;            // cover, like the widget
+    cx.drawImage(sbuf, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
   var gbuf = null;
   function paintGauge(canvas, opts, dpr) {
     if (typeof document === 'undefined') return;
@@ -399,7 +559,7 @@
   }
 
   var api = { G: G, PAL: PAL, SPR: SPR, ICONS: ICONS, TYPE_ICON: TYPE_ICON, STYLES: STYLES, COLORS: COLORS, BGS: BGS,
-              syringeRows: syringeRows, iconRows: iconRows, render: render, paint: paint, iconSvg: iconSvg, gauge: gauge, paintGauge: paintGauge,
+              syringeRows: syringeRows, iconRows: iconRows, render: render, paint: paint, iconSvg: iconSvg, gauge: gauge, paintGauge: paintGauge, scene: scene, paintScene: paintScene, SCENES: SCENES,
               hex: hex, mix: mix, shades: shades, css: css, validHex: validHex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PixelArt = api;
 })(this);
